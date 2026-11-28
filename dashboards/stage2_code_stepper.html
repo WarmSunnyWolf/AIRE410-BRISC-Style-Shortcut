@@ -1,0 +1,1376 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Stage 2 Code Stepper</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#060a13;--panel:#0c1322;--panel2:#111b30;--line:#1e2a44;--text:#e9eef8;--muted:#97a3bd;--dim:#5f6c88;
+--amber:#f4a748;--amber-soft:rgba(244,167,72,.15);--sky:#4ea3f2;--sky-soft:rgba(78,163,242,.15);--good:#5dd39e;--warn:#f2c14e;--bad:#f07878;
+--display:"Archivo","Helvetica Neue",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.55;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:64px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:800;line-height:1.1}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+code,.mono{font-family:var(--mono);font-size:.88em}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.top{padding-block:30px 12px;display:grid;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sub{color:var(--muted);max-width:75ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding-block:10px;position:sticky;top:0;background:color-mix(in srgb,var(--ink) 94%,transparent);backdrop-filter:blur(6px);z-index:5;border-bottom:1px solid var(--line)}
+.tab{font-family:var(--mono);font-size:.76rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+.tab.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.tab small{opacity:.7}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.cardh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pill{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pill.g{border-color:var(--good);color:var(--good)}.pill.a{border-color:var(--amber);color:var(--amber)}.pill.b{border-color:var(--sky);color:var(--sky)}
+.btn{font-family:var(--mono);font-size:.76rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+.btn:hover{border-color:var(--dim)}.btn.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.btn.sky.on{background:var(--sky);border-color:var(--sky)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.code{background:#0a0f1c;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.code .bar i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lines{max-height:68vh;overflow:auto;padding:8px 0;font-family:var(--mono);font-size:.78rem;line-height:1.75}
+.ln{display:flex;cursor:pointer;white-space:pre;padding-right:14px;border-left:3px solid transparent}
+.ln:hover{background:rgba(255,255,255,.04)}
+.ln.blank{cursor:default}.ln.blank:hover{background:none}
+.ln .n{flex:0 0 40px;text-align:right;color:var(--dim);padding-right:12px;user-select:none}
+.ln.hl{background:rgba(244,167,72,.16);border-left-color:var(--amber)}
+.ln.seen .n{color:var(--good)}
+.kw{color:#c792ea}.st{color:#c3e88d}.nu{color:#f78c6c}.cm{color:#5f6c88;font-style:italic}
+.nav{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.nav .cnt{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.say{font-size:1.04rem;line-height:1.6;display:grid;gap:8px}
+.say .l{font-family:var(--mono);font-size:.84rem;background:#0a0f1c;border:1px solid var(--line);border-radius:8px;padding:6px 10px;overflow-x:auto;white-space:pre}
+.say b{color:var(--amber)}
+.say .tip{font-size:.88rem;color:var(--muted);border-left:2px solid var(--warn);padding-left:10px}
+.viz{display:grid;gap:10px;min-height:120px}
+.viz .cap{font-size:.8rem;color:var(--dim)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.box{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel2);font-family:var(--mono);font-size:.76rem}
+.box.lit{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.box.sky{border-color:var(--sky);color:var(--sky);background:var(--sky-soft)}
+.box.dim{opacity:.38}
+.box.bad{border-color:var(--bad);color:var(--bad)}
+.box.good{border-color:var(--good);color:var(--good)}
+.ar{color:var(--dim);font-family:var(--mono)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.th{display:grid;gap:3px;justify-items:center;font-family:var(--mono);font-size:.66rem;color:var(--muted);position:relative}
+.th canvas{width:68px;height:68px;border-radius:8px;background:#000;display:block}
+.th.lock canvas{outline:2px solid var(--sky)}
+.band{font-family:var(--mono);font-size:.74rem;padding:6px 10px;border-radius:8px;border:1px dashed var(--line);color:var(--muted)}
+.band.once{border-color:var(--sky);color:var(--sky)}.band.every{border-color:var(--amber);color:var(--amber)}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:400;background:var(--panel2)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.pgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;font-family:var(--mono);font-size:.64rem}
+.pgrid span{background:#16223a;border-radius:3px;padding:3px 0;text-align:center}
+.pgrid span.hi{background:var(--amber-soft);color:var(--amber)}
+.meter{height:20px;border-radius:5px;background:#16223a;overflow:hidden}
+.meter i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--good) 0 10px,#49b887 10px 12px)}
+.layers{display:grid;gap:4px}
+.lay{display:grid;grid-template-columns:175px minmax(0,1fr) 84px;gap:8px;align-items:center;font-family:var(--mono);font-size:.72rem;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel2)}
+.lay.lit{border-color:var(--amber);background:var(--amber-soft)}
+.lay .sh{text-align:right;color:var(--sky)}
+.stripe{height:13px;border-radius:2px;background:#1c2a46;border:1px solid #33456b}
+.stripe.tr{background:repeating-linear-gradient(90deg,var(--amber) 0 8px,#e08f2e 8px 10px);border-color:var(--amber)}
+.note{font-size:.84rem;color:var(--muted);border-left:2px solid var(--warn);padding-left:10px}
+.big{font-family:var(--display);font-weight:800;font-size:2rem;font-variant-numeric:tabular-nums}
+svg text{font-family:var(--mono)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.delta.p{color:var(--good)}.delta.m{color:var(--bad)}.delta.z{color:var(--muted)}
+.m3wrap{position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#13203d,#060a13 75%);border:1px solid var(--line);touch-action:none;cursor:grab}
+.m3wrap:active{cursor:grabbing}
+.m3wrap canvas{display:block}
+.m3labs{position:absolute;inset:0;pointer-events:none}
+.m3lab{position:absolute;transform:translate(-50%,-100%);font-family:var(--mono);font-size:10px;color:#cfd8ea;background:rgba(6,10,19,.7);border:1px solid #24324f;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.m3lab.hd{color:var(--amber);border-color:rgba(244,167,72,.45)}
+.m3hint{position:absolute;left:10px;bottom:8px;font-family:var(--mono);font-size:10px;color:var(--dim);pointer-events:none}
+tr.win td{background:rgba(93,211,158,.08)}
+.tl{display:grid;gap:14px;margin-top:16px}
+.ph{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.phn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;background:var(--amber);color:var(--ink);box-shadow:0 0 18px rgba(244,167,72,.45);margin-top:10px}
+.verdict{margin-top:10px;padding:8px 12px;border-left:3px solid var(--good);background:rgba(93,211,158,.07);border-radius:6px;font-size:.92rem}
+.rowex{font-family:var(--mono);font-size:.78rem;line-height:2;color:var(--muted)}
+.rk{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;cursor:pointer;font-family:var(--mono);font-size:.76rem;color:var(--text)}
+.rk.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.qa{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.qc{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:6px;align-content:start}
+.qc .qn{font-family:var(--mono);font-size:.68rem;color:var(--sky)}
+.qc .qa-a{display:none;color:var(--muted);font-size:.9rem;border-top:1px dashed var(--line);padding-top:8px}
+.qc.open .qa-a{display:block}.qc.open{border-color:var(--good)}
+.qc.pick{border-color:var(--amber);box-shadow:0 0 0 2px rgba(244,167,72,.35)}
+@media(max-width:600px){.ph{grid-template-columns:30px minmax(0,1fr)}.phn{width:28px;height:28px;font-size:.8rem}}
+
+.grid3{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}@media(max-width:960px){.grid3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap">
+<header class="top">
+  <span class="eyebrow">AIRE410 · Project 1 · Stage 2 + final test</span>
+  <h1>Stage 2 Code Stepper</h1>
+  <p class="sub"><b>v5, 13 Nov: final model + final test.</b> New code tabs for the demo: <b>7 PLAIN ✓</b> (your FINAL model, plain ConvNeXt), <b>8 LEAK CHECK</b> (how we found the near-copies) and <b>9 FINAL TEST</b> (the test opened once, with the real results). JOURNEY and DEMO PREP are updated. Cells 1–6 are the Stage 2 cells you trained with. Every line of your Stage 2 code is here. <b>Click a line</b> (or press the arrow keys, or use Next) and the right side explains it in simple words and draws what it does. Pictures are <b>drawn</b> examples, not real MRIs. Numbers marked <b>real</b> are from your own runs.</p>
+</header>
+<nav class="tabs" id="tabs" aria-label="Cells"></nav>
+<main>
+ <div class="grid" id="stepGrid">
+  <section class="card">
+   <div class="cardh"><h3 id="cellTitle"></h3><span class="pill a" id="cellTag"></span></div>
+   <div class="code"><div class="bar"><i style="background:#f07878"></i><i style="background:#f2c14e"></i><i style="background:#5dd39e"></i>&nbsp;<span id="cellName"></span></div>
+   <div class="lines" id="lines" tabindex="0" aria-label="Code lines"></div></div>
+   <div class="nav"><button class="btn" id="prev">← Back</button><button class="btn on" id="next">Next →</button><span class="cnt" id="cnt"></span></div>
+  </section>
+  <section style="display:grid;gap:14px;min-width:0">
+   <div class="card"><div class="cardh"><h3>In simple words</h3><span class="pill g" id="lnTag"></span></div><div class="say" id="say"></div></div>
+   <div class="card"><div class="cardh"><h3>What it looks like</h3><span class="pill b" id="vizTag"></span></div><div class="viz" id="viz"></div></div>
+  </section>
+ </div>
+ <div id="results" hidden></div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+
+const TUMOR={x:150,y:88,rx:24,ry:20};
+const base=document.createElement("canvas");base.width=240;base.height=240;
+(function drawBase(){
+  const c=base.getContext("2d"),r=rng(7);
+  c.fillStyle="#000";c.fillRect(0,0,240,240);
+  c.save();c.beginPath();c.ellipse(120,122,92,104,0,0,Math.PI*2);c.lineWidth=7;c.strokeStyle="#bfbfbf";c.stroke();c.restore();
+  c.save();c.beginPath();c.ellipse(120,122,84,96,0,0,Math.PI*2);c.lineWidth=4;c.strokeStyle="#2a2a2a";c.stroke();c.restore();
+  const g=c.createRadialGradient(120,122,10,120,122,92);g.addColorStop(0,"#8a8a8a");g.addColorStop(.75,"#6f6f6f");g.addColorStop(1,"#4a4a4a");
+  c.save();c.beginPath();c.ellipse(120,122,80,92,0,0,Math.PI*2);c.fillStyle=g;c.fill();c.clip();
+  for(let i=0;i<70;i++){const a=r()*Math.PI*2,d=20+r()*62,x=120+Math.cos(a)*d*0.95,y=122+Math.sin(a)*d*1.08;
+    c.beginPath();c.moveTo(x,y);for(let k=0;k<4;k++){c.lineTo(x+(r()-.5)*26,y+(r()-.5)*26);}c.lineWidth=1+r()*2;c.strokeStyle=r()<.5?"rgba(40,40,40,.55)":"rgba(170,170,170,.35)";c.stroke();}
+  c.fillStyle="#262626";c.beginPath();c.ellipse(108,122,9,24,-0.25,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(132,122,9,24,0.25,0,Math.PI*2);c.fill();
+  c.strokeStyle="rgba(30,30,30,.8)";c.lineWidth=2;c.beginPath();c.moveTo(120,34);c.lineTo(120,98);c.stroke();
+  const tg=c.createRadialGradient(TUMOR.x,TUMOR.y,4,TUMOR.x,TUMOR.y,TUMOR.rx);tg.addColorStop(0,"#5a5a5a");tg.addColorStop(.6,"#9a9a9a");tg.addColorStop(.85,"#f0f0f0");tg.addColorStop(1,"#bdbdbd");
+  c.beginPath();c.ellipse(TUMOR.x,TUMOR.y,TUMOR.rx,TUMOR.ry,0.4,0,Math.PI*2);c.fillStyle=tg;c.fill();
+  c.restore();
+})();
+const covered=document.createElement("canvas");covered.width=240;covered.height=240;
+(function(){const c=covered.getContext("2d");c.drawImage(base,0,0);const r=rng(11);
+  c.save();c.beginPath();c.ellipse(TUMOR.x,TUMOR.y,TUMOR.rx+2,TUMOR.ry+2,0.4,0,Math.PI*2);c.clip();c.fillStyle="#747474";c.fillRect(0,0,240,240);
+  for(let i=0;i<40;i++){c.fillStyle=r()<.5?"rgba(50,50,50,.35)":"rgba(160,160,160,.25)";c.fillRect(TUMOR.x-28+r()*56,TUMOR.y-24+r()*48,2+r()*4,2+r()*4);}c.restore();})();
+
+function drawSlice(cv,o){o=o||{};const c=cv.getContext("2d");c.save();c.fillStyle="#000";c.fillRect(0,0,240,240);
+  c.translate(120,120);if(o.rot)c.rotate(o.rot*Math.PI/180);if(o.flip)c.scale(-1,1);const z=o.zoom||1;c.scale(z,z);c.translate(-120,-120);
+  c.drawImage(o.cover?covered:base,0,0);
+  if(o.outline){c.beginPath();c.ellipse(TUMOR.x,TUMOR.y,TUMOR.rx+1,TUMOR.ry+1,0.4,0,Math.PI*2);c.lineWidth=3;c.strokeStyle="#f4a748";c.shadowColor="#f4a748";c.shadowBlur=10;c.stroke();c.shadowBlur=0;
+    c.globalAlpha=.28;c.fillStyle="#f4a748";c.fill();c.globalAlpha=1;}
+  if(o.heat){const hx=o.heat==="good"?TUMOR.x:78,hy=o.heat==="good"?TUMOR.y:190;const hg=c.createRadialGradient(hx,hy,2,hx,hy,46);
+    hg.addColorStop(0,"rgba(255,60,40,.75)");hg.addColorStop(.45,"rgba(255,190,40,.45)");hg.addColorStop(1,"rgba(40,120,255,0)");c.fillStyle=hg;c.fillRect(0,0,240,240);}
+  c.restore();
+  if(o.bright&&o.bright!==1){const im=c.getImageData(0,0,240,240),d=im.data;for(let i=0;i<d.length;i+=4){d[i]=Math.min(255,d[i]*o.bright);d[i+1]=Math.min(255,d[i+1]*o.bright);d[i+2]=Math.min(255,d[i+2]*o.bright);}c.putImageData(im,0,0);}
+  if(o.label){c.font="600 13px JetBrains Mono, monospace";c.fillStyle="rgba(6,10,19,.75)";c.fillRect(8,206,150,26);c.fillStyle="#f4a748";c.fillText(o.label,16,224);}
+}
+
+
+/* ===== scenes: each draws into the right panel ===== */
+const S={};
+const idRot=id=>((id*7)%21)-10;
+function thumb(id,o){o=o||{};const cv=document.createElement("canvas");cv.width=240;cv.height=240;
+  drawSlice(cv,{rot:idRot(id),flip:!!o.flip,bright:o.bright||1,label:o.label});return cv;}
+function th(id,o){o=o||{};const d=document.createElement("div");d.className="th"+(o.lock?" lock":"");d.appendChild(thumb(id,o));
+  const c=document.createElement("span");c.textContent=o.cap||("#"+id);d.appendChild(c);return d;}
+function H(el,html){el.innerHTML=html;}
+function boxes(list){return '<div class="row">'+list.map((b,i)=>(i?'<span class="ar">→</span>':'')+'<span class="box '+(b[1]||"")+'">'+b[0]+'</span>').join("")+'</div>';}
+
+S.none=(a,el)=>H(el,'<p class="cap">Nothing to draw for this line. It is a label or a blank.</p>');
+
+S.drive=(a,el)=>{
+  H(el,boxes([["Google Drive<br>brisc/archive.zip<br>brisc/splits.csv",a>=0?"sky":""],["mount",a>=1?"lit":"dim"],["Colab: /content/drive",a>=1?"lit":"dim"],["unzip",a>=2?"lit":"dim"],["Colab disk: /content/brisc2025/…<br>the pictures",a>=2?"lit":"dim"]])+
+  '<p class="cap">'+(a===0?"Colab can open Google Drive with this tool.":a===1?"The Drive folder now shows inside Colab, like a USB stick plugged in.":"The pictures are copied out of the zip onto Colab's own disk. Colab's disk is fast, Drive is slow, so training reads from the disk.")+'</p>');};
+
+S.table=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>path</th><th>tumor_label</th><th>plane_label</th><th>split</th></tr></thead><tbody>'+
+  '<tr><td class="num">…\\img_0001.jpg</td><td>glioma</td><td>axial</td><td>train</td></tr>'+
+  '<tr><td class="num">…\\img_0002.jpg</td><td>pituitary</td><td>sagittal</td><td>val</td></tr>'+
+  '<tr><td class="num">…\\img_0003.jpg</td><td>no_tumor</td><td>coronal</td><td>test</td></tr></tbody></table></div>'+
+  '<div class="row"><span class="box good">train 4,211</span><span class="box sky">val 744</span><span class="box">test 1,000</span><span class="box">total 5,955 rows</span></div>'+
+  '<p class="cap">Example rows (file names are made up). The counts are real. <b>splits</b> is this whole table inside Python.</p>');};
+
+S.paths=(a,el)=>{
+  H(el,'<div class="say"><div class="l">before: <span style="color:var(--bad)">C:\\Users\\USER\\Downloads\\Deep Learning\\archive</span>\\brisc2025\\…\\img.jpg</div>'+
+  '<div class="l">step 1:  <span style="color:var(--amber)">/content</span>\\brisc2025\\…\\img.jpg</div>'+
+  '<div class="l">step 2:  /content<span style="color:var(--good)">/</span>brisc2025<span style="color:var(--good)">/</span>…<span style="color:var(--good)">/</span>img.jpg</div></div>'+
+  '<p class="cap">Step 1 swaps the old Windows start for /content. Step 2 turns every backslash into a slash, because Colab (Linux) uses slashes. Example path, not a real file.</p>');};
+
+S.check=(a,el)=>{
+  H(el,'<div class="big">1.0</div><div class="meter"><i style="width:100%"></i></div>'+
+  '<p class="cap">Every path is asked "does this file exist?" True counts as 1, False as 0. The average is the fraction found. <b>1.0 means all pictures found.</b> If it printed 0.97, then 3% of the paths are still wrong.</p>');};
+
+S.file2array=(a,el)=>{
+  const c=document.createElement("canvas");c.width=240;c.height=240;const x=c.getContext("2d");x.drawImage(base,0,0);
+  let cells="";for(let r=0;r<6;r++)for(let q=0;q<8;q++){const d=x.getImageData(140+q,84+r,1,1).data[0];cells+='<span'+(d>200?' class="hi"':'')+'>'+d+'</span>';}
+  const px=x.getImageData(143,86,1,1).data;
+  H(el,boxes([["file on disk<br>(JPEG bytes)","sky"],["decode_jpeg","lit"],["grid of numbers<br>H × W × 3","lit"]])+
+  '<div class="pgrid" style="grid-template-columns:repeat(8,1fr)">'+cells+'</div>'+
+  '<p class="cap">A tiny 8 × 6 patch of a drawn picture. Each pixel is a brightness from 0 (black) to 255 (white). One colour pixel has 3 numbers (red, green, blue): here ['+px[0]+', '+px[1]+', '+px[2]+']. Gray MRI means the 3 numbers are equal. <code>channels=3</code> asks for those 3 numbers.</p>');};
+
+S.resize=(a,el)=>{
+  H(el,boxes([["any size<br>(whatever the file is)","sky"],["resize","lit"],["224 × 224 × 3<br>= 150,528 numbers","lit"]])+
+  '<p class="cap">The model has one input door of shape (224, 224, 3). Every picture must fit it, and a batch only stacks neatly if all pictures have the same size. After <code>resize</code> the numbers are decimals like 143.7 (float).</p>');};
+
+S.uint8=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>float pixel</th><th>round</th><th>clip 0–255</th><th>uint8</th></tr></thead><tbody>'+
+  '<tr><td class="num">143.7</td><td class="num">144</td><td class="num">144</td><td class="num">144</td></tr>'+
+  '<tr><td class="num">256.3</td><td class="num">256</td><td class="num">255</td><td class="num">255</td></tr>'+
+  '<tr><td class="num">−1.2</td><td class="num">−1</td><td class="num">0</td><td class="num">0</td></tr></tbody></table></div>'+
+  '<div class="row"><span class="box good">uint8: 4,211 train pictures ≈ 634 MB</span><span class="box bad">float32 would be ≈ 2.5 GB</span></div>'+
+  '<p class="cap">uint8 stores a whole number 0–255 in 1 byte; float32 needs 4 bytes. 4,211 × 224 × 224 × 3 = 633,873,408 bytes. We keep the small version in memory and turn it into float32 only at the end.</p>');};
+
+S.classes=(a,el)=>{
+  H(el,'<div class="row">'+["glioma","meningioma","no_tumor","pituitary"].map((c,i)=>'<span class="box lit">'+i+' = '+c+'</span>').join("")+'</div>'+
+  '<p class="cap">A list remembers positions. <code>classes.index("no_tumor")</code> answers 2. The model works with numbers 0–3, not words.</p>');};
+
+S.defs=(a,el)=>{
+  H(el,'<div class="row"><span class="box sky">def load(path, label)</span><span class="box sky">def make_ds(...)</span></div>'+
+  '<p class="cap">A line with <code>def</code> only writes a recipe in Colab\'s memory. Nothing runs yet, which is why the cell takes under a second. The recipe is cooked later, when RUN calls it by name.</p>');};
+
+S.subset=(a,el)=>{
+  H(el,'<div class="row"><span class="box">splits (5,955 rows)</span><span class="ar">→ keep rows where split == name →</span><span class="box lit">part</span></div>'+
+  '<div class="row"><span class="box good">name = "train" → 4,211 rows</span><span class="box sky">name = "val" → 744 rows</span></div>'+
+  '<p class="cap"><code>==</code> asks "is it equal?" (one <code>=</code> would store a value). So one function builds any part of the data, just by changing <code>name</code>.</p>');};
+
+S.labels=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>tumor_label</th><th>→ index</th></tr></thead><tbody><tr><td>glioma</td><td class="num">0</td></tr><tr><td>no_tumor</td><td class="num">2</td></tr><tr><td>pituitary</td><td class="num">3</td></tr></tbody></table></div>'+
+  '<p class="cap"><code>.map(classes.index)</code> turns each word into its position. <code>.tolist()</code> makes it a plain Python list.</p>');};
+
+S.slices=(a,el)=>{
+  H(el,'<div class="row"><span class="box">paths: [p1, p2, p3, …]</span><span class="box">labels: [0, 3, 2, …]</span></div><div class="row"><span class="ar">pair them →</span><span class="box lit">(p1, 0)</span><span class="box lit">(p2, 3)</span><span class="box lit">(p3, 2)</span><span class="ar">…</span></div>'+
+  '<p class="cap"><code>from_tensor_slices</code> makes a dataset where each element is one (path, label) pair. Still no pictures loaded, only file names.</p>');};
+
+/* the conveyor belt: stage 0 load, 1 prep, 2 cache, 3 shuffle, 4 augment, 5 batch */
+const BS={prep:false,aug:true,ep:1};
+S.belt=(stage,el)=>{
+  const ids=[1,2,3,4,5,6];
+  const r=rng(BS.ep*31+7);let order=ids.slice();
+  if(stage>=3){for(let i=order.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[order[i],order[j]]=[order[j],order[i]];}}
+  const flips=order.map(()=>r()<.5);
+  const names=["load","prep","cache","shuffle","augment","float32 + batch"];
+  const lit=names.map((n,i)=>i<=stage);
+  let html='<div class="row">'+names.map((n,i)=>(i?'<span class="ar">→</span>':'')+'<span class="box '+(i===stage?"lit":(lit[i]?"sky":"dim"))+'">'+n+'</span>').join("")+'</div>';
+  html+='<div class="btns">';
+  if(stage>=1)html+='<button class="btn'+(BS.prep?" on":"")+'" data-b="prep">prep: '+(BS.prep?"on":"off (None)")+'</button>';
+  if(stage>=4)html+='<button class="btn'+(BS.aug?" on":"")+'" data-b="aug">augment: '+(BS.aug?"flip on":"off (None)")+'</button>';
+  if(stage>=3)html+='<span class="cap">epoch</span>'+[1,2,3].map(e=>'<button class="btn sky'+(BS.ep===e?" on":"")+'" data-b="ep'+e+'">'+e+'</button>').join("");
+  html+='</div><div class="thumbs" id="bt"></div>';
+  const note=["Each picture is opened and turned into numbers, in the table's order (#1, #2, #3 …).",
+   "prep changes every picture the same way (here a stand-in: brighter). It runs once, before the album.",
+   "cache saves the prepared pictures in memory (the album). From epoch 2 on, the loader reads the album, not the files. The album is the same every epoch.",
+   "shuffle mixes the order. It comes after the album, so each epoch can use a new order. Look: press epoch 1, 2, 3.",
+   "augment makes a random change per picture, every epoch (here: flip left-right with 50% chance). It comes after the album, otherwise one flip would be saved forever.",
+   "Pictures turn into float32 (0–255) and are grouped into batches of 32. The model gets one batch at a time."][stage];
+  html+='<div class="band '+(stage<=2?"once":"every")+'">'+(stage<=2?"done ONCE, then saved":"redone EVERY epoch")+'</div><p class="cap">'+note+' Pictures are drawn examples.</p>';
+  H(el,html);
+  const T=el.querySelector("#bt");
+  const b=BS.prep?1.35:1;
+  if(stage<5){order.forEach((id,i)=>{const o={bright:stage>=1?b:1};let cap="#"+id;
+     if(stage>=4&&BS.aug&&flips[i]){o.flip=true;cap+=" flipped";}
+     if(stage===2)o.lock=true;
+     o.cap=cap;T.appendChild(th(id,o));});}
+  else{[0,1].forEach(g=>{const grp=document.createElement("div");grp.className="th";const row=document.createElement("div");row.className="thumbs";
+     order.slice(g*3,g*3+3).forEach((id,k)=>{const i=g*3+k;const o={bright:b,cap:"#"+id};if(BS.aug&&flips[i]){o.flip=true;o.cap+=" flipped";}row.appendChild(th(id,o));});
+     const bx=document.createElement("div");bx.className="box lit";bx.appendChild(row);const lab=document.createElement("div");lab.textContent="batch "+(g+1)+" (here 3, really 32)";
+     grp.appendChild(bx);grp.appendChild(lab);T.appendChild(grp);});}
+  el.querySelectorAll("[data-b]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.b;if(k==="prep")BS.prep=!BS.prep;else if(k==="aug")BS.aug=!BS.aug;else BS.ep=+k.slice(2);S.belt(stage,el);}));
+};
+
+S.prefetch=(a,el)=>{
+  H(el,'<div class="row"><span class="box lit">GPU trains on batch 1</span><span class="box sky">CPU prepares batch 2</span></div><p class="cap"><code>prefetch</code> gets the next batch ready while the GPU is busy with the current one, so the GPU never waits. <code>AUTOTUNE</code> means "TensorFlow, you choose how many".</p>');};
+
+S.lanes=(a,el)=>{
+  const names=["load","prep","cache","shuffle","augment","float32","batch"];
+  const L=[{n:"train_ds",why:"practice: the model learns from it",on:[1,1,1,1,1,1,1],sh:true,fl:true},
+           {n:"val_ds",why:"the exam: scored after every epoch",on:[1,1,1,0,0,1,1],sh:false,fl:false},
+           {n:"train_eval_ds",why:"clean look at the practice pictures, for train_acc",on:[1,1,1,0,0,1,1],sh:false,fl:false}];
+  let html='';
+  L.forEach((l,i)=>{const hot=(a===3||a===i);
+    html+='<div style="opacity:'+(hot?1:.35)+'"><div class="row"><b class="mono" style="min-width:110px;color:var(--amber)">'+l.n+'</b>'+l.on.map((o,k)=>(k?'<span class="ar">→</span>':'')+'<span class="box '+(o?"good":"dim")+'">'+names[k]+'</span>').join("")+'</div>'+
+    '<div class="thumbs" data-lane="'+i+'" style="margin:6px 0 2px 118px"></div><p class="cap" style="margin-left:118px">'+l.why+(i===0?" · augment only when name is \"train\" and an augment function is given":"")+'</p></div>';});
+  H(el,html);
+  const r=rng(41);const ids=[1,2,3,4,5,6];let ord=ids.slice();for(let i=5;i>0;i--){const j=Math.floor(r()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]];}
+  el.querySelectorAll("[data-lane]").forEach(T=>{const i=+T.dataset.lane;(i===0?ord:ids).forEach(id=>{const o={};if(i===0&&r()<.5){o.flip=true;o.cap="#"+id+" flip";}T.appendChild(th(id,o));});});
+};
+
+/* logging */
+S.score=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>picture</th><th>glioma</th><th>menin.</th><th>no_tumor</th><th>pitu.</th><th>argmax</th><th>true</th></tr></thead><tbody>'+
+  '<tr><td>#1</td><td class="num">0.91</td><td class="num">0.05</td><td class="num">0.02</td><td class="num">0.02</td><td class="num">0</td><td class="num">0 ✓</td></tr>'+
+  '<tr><td>#2</td><td class="num">0.10</td><td class="num">0.62</td><td class="num">0.03</td><td class="num">0.25</td><td class="num">1</td><td class="num">3 ✗</td></tr>'+
+  '<tr><td>#3</td><td class="num">0.01</td><td class="num">0.02</td><td class="num">0.96</td><td class="num">0.01</td><td class="num">2</td><td class="num">2 ✓</td></tr></tbody></table></div>'+
+  '<p class="cap">Example numbers. <code>model.predict</code> gives 4 probabilities per picture (they add to 1). <code>argmax</code> picks the biggest one. The true labels come from the same table, <b>in the same order</b>. That is why val_ds is never shuffled: shuffling would break the match.</p>');};
+S.report=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>class</th><th>recall</th><th>meaning</th></tr></thead><tbody>'+
+  '<tr><td>glioma</td><td class="num">0.9302</td><td>of all real gliomas, how many were found</td></tr><tr><td>meningioma</td><td class="num">0.9746</td><td>same, for meningioma</td></tr>'+
+  '<tr><td>no_tumor</td><td class="num">0.9874</td><td>…</td></tr><tr><td>pituitary</td><td class="num">0.9815</td><td>…</td></tr></tbody></table></div>'+
+  '<p class="cap"><span class="pill g">real</span> flip, seed 3. <code>accuracy</code> = correct ÷ all (0.9691 = 721 of 744). <code>macro avg f1</code> = average of the 4 classes\' F1, each class counts the same. <code>zero_division=0</code> only avoids an error if a class is never predicted.</p>');};
+S.loss=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>p(true class)</th><th>loss = −log p</th></tr></thead><tbody><tr><td class="num">0.99</td><td class="num">0.01 (confident, right)</td></tr><tr><td class="num">0.60</td><td class="num">0.51</td></tr><tr><td class="num">0.05</td><td class="num">3.00 (confident, wrong)</td></tr></tbody></table></div>'+
+  '<p class="cap">Cross-entropy punishes confident mistakes hard. val_loss is the average over the 744 pictures. It can improve even when accuracy does not, because it also looks at confidence.</p>');};
+S.rowbuild=(a,el)=>{
+  const f=[["experiment","hhybrid_flip"],["who","shahd"],["seed","3"],["epochs_run","24"],["best_epoch","19"],["minutes","16.1"],["val_loss","0.1377"],["val_acc","0.9691"],["macro_f1","0.9692"],["rec_glioma","0.9302"],["rec_meningioma","0.9746"],["rec_no_tumor","0.9874"],["rec_pituitary","0.9815"],["train_acc","0.9998"],["gap","0.0307"]];
+  const hot=a===9?f.map((_,i)=>i):({1:[0,1,2],2:[3,4,5],3:[6,7,8,9,10,11,12],4:[13,14]})[a]||[];
+  H(el,'<div class="tbl"><table><tbody>'+f.map((x,i)=>'<tr style="'+(hot.includes(i)?"background:var(--amber-soft)":"opacity:.55")+'"><td class="mono">'+x[0]+'</td><td class="num">'+x[1]+'</td></tr>').join("")+'</tbody></table></div><p class="cap"><span class="pill g">real</span> The row your seed-3 run wrote. The highlighted fields are the ones this line builds.</p>');};
+S.files=(a,el)=>{
+  H(el,'<div class="say"><div class="l">brisc/\n ├─ results/results_stage2_shahd.csv   ← one new row per run\n ├─ curves/hhybrid_flip_s3.csv          ← loss + accuracy each epoch\n ├─ preds/hhybrid_flip_s3_val_probs.npy ← 744 × 4 probabilities\n └─ models/hhybrid_flip_s3.keras        ← the trained model</div></div>'+
+  '<p class="cap">The file name is "experiment_s" + seed. The probabilities are saved so we can later compare two models picture by picture (McNemar test). That also explains why your typo "hhybrid_flip" is in every name: it is only a label.</p>');};
+S.gap=(a,el)=>{
+  H(el,'<div class="row"><b class="mono" style="width:80px">train_acc</b><div class="meter" style="flex:1"><i style="width:99.98%"></i></div><b class="mono">0.9998</b></div>'+
+  '<div class="row"><b class="mono" style="width:80px">val_acc</b><div class="meter" style="flex:1"><i style="width:96.91%;background:repeating-linear-gradient(90deg,var(--sky) 0 10px,#3a86d0 10px 12px)"></i></div><b class="mono">0.9691</b></div>'+
+  '<div class="big" style="color:var(--amber)">gap 0.0307</div><p class="cap"><span class="pill g">real</span> The model knows the practice almost perfectly and the exam a bit less. The difference is the gap. Bigger gap = more memorising (overfitting).</p>');};
+S.who=(a,el)=>{
+  H(el,'<div class="row"><span class="box lit">WHO = "shahd"</span><span class="box sky">Tala: WHO = "tala"</span></div><p class="cap">Same shared Drive folder, but each person writes to her own results file, so rows never mix.</p>');};
+
+/* hybrid */
+const LAY=[["Input","224×224×3","one picture"],["ConvNeXtTiny body","7×7×768","frozen first; 133 layers"],["Reshape","49×768","49 patches, 768 numbers each"],["MultiHeadAttention","49×768","4 heads, key_dim 64: every patch looks at every other"],["Add + LayerNorm","49×768","keep the original + the attention, then steady the numbers"],["GlobalAveragePooling1D","768","average the 49 patches"],["Dropout 0.3","768","switch off 30% while training"],["Dense 4 + softmax","4","4 probabilities"]];
+S.model=(a,el)=>{
+  const lit=Array.isArray(a)?a:[a];
+  H(el,'<div class="layers">'+LAY.map((l,i)=>'<div class="lay'+(lit.includes(i)?" lit":"")+'"><b>'+l[0]+'</b><span style="color:var(--muted)">'+l[2]+'</span><span class="sh">'+l[1]+'</span></div>').join("")+'</div>'+
+  '<p class="cap">Shapes are real (ConvNeXtTiny gives a 7×7 grid with 768 channels). 7 × 7 = 49 patches. The head is the same as in Stage 1, plus the attention block.</p>');};
+S.freeze=(a,el)=>{
+  const n=133,lock=a===0?133:99;let bars="";for(let i=0;i<14;i++){const t=a===0?false:i>=10.6;bars+='<div class="stripe'+(t?" tr":"")+'"></div>';}
+  H(el,'<div class="row"><span class="box '+(a===0?"sky":"lit")+'">'+(a===0?"Step 1: whole body locked":"Step 2: top 25% unlocked")+'</span><span class="box">lr = '+(a===0?"1e-3":"1e-5")+'</span></div>'+
+  '<div class="layers" style="grid-template-columns:1fr">'+bars+'</div><p class="cap">Each bar ≈ 10 layers of the 133. Grey = locked, orange = learns. int(0.75 × 133) = 99 layers locked, 34 learn. The head always learns.</p>');};
+const VA=[.2664,.1946,.1798,.2084,.1662,.1925,.2247,.2210,.2208,.2028],VB=[.1254,.1256,.1257,.1292,.1216,.1248,.1265,.1251,.1281,.1300];
+S.es=(a,el)=>{
+  const d=a==="A"?VA:VB,W=420,Hh=170,L=40,R=10,T=14,B=26;const lo=Math.min(...d)-.01,hi=Math.max(...d)+.01;
+  const x=i=>L+i*(W-L-R)/(d.length-1),y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
+  const best=d.indexOf(Math.min(...d));let pts=d.map((v,i)=>x(i)+","+y(v)).join(" ");
+  let s='<svg viewBox="0 0 '+W+' '+Hh+'" class="chart" style="width:100%"><polyline points="'+pts+'" fill="none" stroke="#4ea3f2" stroke-width="2"/>';
+  d.forEach((v,i)=>{s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===best?6:3.5)+'" fill="'+(i===best?"#f4a748":"#4ea3f2")+'"/><text x="'+x(i)+'" y="'+(Hh-8)+'" fill="#5f6c88" font-size="10" text-anchor="middle">'+(i+1)+'</text>';});
+  s+='<text x="4" y="12" fill="#97a3bd" font-size="10">val_loss (lower is better)</text><text x="'+(x(best))+'" y="'+(y(d[best])-10)+'" fill="#f4a748" font-size="11" text-anchor="middle">best '+d[best].toFixed(4)+'</text></svg>';
+  H(el,s+'<div class="row"><span class="box lit">patience 5: after the best epoch, 5 epochs without a better val_loss → stop</span><span class="box good">restore_best_weights: go back to the orange epoch</span></div>'+
+  '<p class="cap"><span class="pill g">real</span> val_loss per epoch, '+(a==="A"?"step 1 (frozen), flip seed 1":"step 2 (fine-tune), flip seed 1: best at step-2 epoch 5 = global epoch 15, run stopped at 20")+'. The model you keep is the best one, not the last.</p>');};
+S.lr=(a,el)=>{
+  H(el,'<div class="row"><span class="box sky">step 1: lr 1e-3 = 0.001</span><span class="box lit">step 2: lr 1e-5 = 0.00001</span></div><p class="cap">Learning rate = how big each update step is (W ← W − lr · dW, the same rule as in lecture). The new head can take big steps. The pretrained body needs tiny steps, or we would wipe out what it already knows. Step 2 is 100 times smaller.</p>');};
+S.compile=(a,el)=>{
+  H(el,'<div class="row"><span class="box lit">Adam (the optimizer)</span><span class="box">loss = cross-entropy</span><span class="box">metric = accuracy</span></div><p class="cap"><code>compile</code> chooses how the model learns. "sparse" means the labels are plain numbers 0–3 (not one-hot lists). <b>You must compile again after changing trainable</b>, otherwise Keras keeps the old locked/unlocked setting.</p>');};
+S.fit=(a,el)=>{
+  H(el,'<div class="row"><span class="box lit">for each epoch</span><span class="ar">→</span><span class="box">132 batches: learn</span><span class="ar">→</span><span class="box sky">744 val pictures: score only</span></div><p class="cap"><code>model.fit</code> runs the whole loop from lecture (forward, loss, backprop, update) for every batch, then checks validation at the end of each epoch. It returns the history, which we keep for the curves.</p>');};
+
+/* augment */
+S.flip=(a,el)=>{
+  const cols=[0,1,2,3,4,5,6,7];
+  H(el,'<div class="row"><b class="mono">row:</b>'+cols.map(c=>'<span class="box">'+c+'</span>').join("")+'</div><div class="row"><b class="mono">after:</b>'+cols.map(c=>'<span class="box lit">'+(7-c)+'</span>').join("")+'</div>'+
+  '<div class="thumbs" id="fl"></div><p class="cap">Flip left-right: the column at position c goes to position 7 − c (for width 224 it is 223 − c). 50% chance means a coin toss per picture, per epoch. The tumour here was on the right side, now it is on the left. Drawn example.</p>');
+  const T=el.querySelector("#fl");T.appendChild(th(2,{cap:"original"}));T.appendChild(th(2,{flip:true,cap:"flipped"}));};
+S.augfull=(a,el)=>{
+  H(el,'<div class="thumbs" id="af"></div><p class="cap">The first big augmentation (rotate ±10°, shift 10%, zoom 10%, brightness, contrast, flip) lowered your score: 705 correct vs 720 for base, meningioma dropped most (−9 pictures). Our guess: shifting and rotating blurred where things are in the brain. Flip-only is the mild version.</p>');
+  const T=el.querySelector("#af");[["original",{}],["flip",{flip:true}],["rotate +8°",{rot:8}],["zoom 0.9",{zoom:.9}],["bright",{bright:1.2}]].forEach((x,i)=>{const cv=document.createElement("canvas");cv.width=240;cv.height=240;drawSlice(cv,Object.assign({},x[1]));const d=document.createElement("div");d.className="th";d.appendChild(cv);const c=document.createElement("span");c.textContent=x[0];d.appendChild(c);T.appendChild(d);});};
+
+/* run */
+S.vars=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>variable</th><th>value now</th><th>controls</th></tr></thead><tbody>'+
+  '<tr><td class="mono">experiment</td><td class="num">"hhybrid_flip"</td><td>the name in the result row and file names</td></tr>'+
+  '<tr><td class="mono">seed</td><td class="num">3</td><td>the random starting numbers</td></tr>'+
+  '<tr><td class="mono">prep</td><td class="num">None</td><td>Tala\'s plug-in (CLAHE / Z-score)</td></tr>'+
+  '<tr><td class="mono">augment</td><td class="num">augment_flip</td><td>your plug-in</td></tr></tbody></table></div><p class="cap">These four lines are the only ones you change between experiments. Everything else stays the same, so a change in the score can only come from them.</p>');};
+S.seed=(a,el)=>{
+  H(el,'<p class="cap">What the seed fixes: the new layers\' random starting weights, the dropout coin flips, the shuffle order, the flip coin tosses.</p>'+
+  '<div class="row"><span class="box lit">flip: 722</span><span class="box lit">720</span><span class="box lit">721</span><span class="cap">seeds 1, 2, 3</span></div>'+
+  '<div class="row"><span class="box sky">base: 720</span><span class="box sky">712</span><span class="box sky">711</span><span class="cap">seeds 1, 2, 3</span></div>'+
+  '<p class="cap"><span class="pill g">real</span> Same code, different seed: the score moves. Flip moved 2 pictures, base moved 9. That wiggle is the noise, so we always compare several seeds.</p>');};
+S.clear=(a,el)=>{
+  H(el,'<div class="row"><span class="box bad">old model</span><span class="ar">→ clear_session →</span><span class="box good">clean memory</span></div><p class="cap">Frees the memory the previous experiment used, so the GPU does not fill up and each run starts clean.</p>');};
+S.timeline=(a,el)=>{
+  H(el,'<div class="tbl"><table><thead><tr><th>step</th><th>time</th></tr></thead><tbody><tr><td>make_ds × 3 (builds the belts)</td><td class="num">seconds</td></tr><tr><td>build_hybrid()</td><td class="num">seconds</td></tr><tr><td><b>train_hybrid()</b></td><td class="num"><b>16.1 min (real, seed 3)</b></td></tr><tr><td>log_stage2() (score, save)</td><td class="num">about a minute</td></tr></tbody></table></div>'+
+  '<p class="cap">Almost all of the time is <code>train_hybrid</code>: 24 epochs. The first epoch is slower because it fills the cache album.</p>');};
+S.out=(a,el)=>{S.rowbuild(9,el);};
+
+/* ===== 3D block drawings (same as the Hybrid Model 3D page) ===== */
+const DPR=2, CW=900, CH=520, C30=.866, S30=.5;
+const AMB="#f4a748", SKY="#4ea3f2", SKYD="#2f6fb0", INK="rgba(6,10,19,.65)";
+let ctx=null;
+const ST={step:0,sub:4,cell:[2,4],q:[2,4],head:0,t:1};
+let raf=null;
+function play(){ST.t=0;cancelAnimationFrame(raf);const t0=performance.now();
+  (function f(now){ST.t=Math.min(1,(now-t0)/2400);draw();if(ST.t<1)raf=requestAnimationFrame(f);})(t0);}
+/* ---- drawing helpers ---- */
+function mk(o){return (a,b,c)=>[o.x+(a-b)*C30*o.s, o.y+(a+b)*S30*o.s-c*o.s];}
+function poly(pts,fill,stroke){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
+function seg(a,b,col,w){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.stroke();}
+function box(o,x,y,w,d,h,opt){opt=opt||{};const p=mk(o),z0=opt.z0||0;
+  const top=opt.top||AMB,L=opt.left||SKYD,Rr=opt.right||SKY;
+  if(opt.glow){ctx.save();ctx.shadowColor=AMB;ctx.shadowBlur=18;}
+  poly([p(x,y+d,z0),p(x+w,y+d,z0),p(x+w,y+d,z0+h),p(x,y+d,z0+h)],L,INK);
+  poly([p(x+w,y,z0),p(x+w,y+d,z0),p(x+w,y+d,z0+h),p(x+w,y,z0+h)],Rr,INK);
+  if(opt.glow)ctx.restore();
+  if(opt.lines){for(let k=1;k<opt.lines;k++){const zz=z0+h*k/opt.lines;seg(p(x+w,y+d,zz),p(x+w,y,zz),"rgba(6,10,19,.35)");seg(p(x,y+d,zz),p(x+w,y+d,zz),"rgba(6,10,19,.35)");}}
+  if(opt.dimBands){opt.dimBands.forEach(b=>{const za=z0+h*b[0],zb=z0+h*b[1];
+    poly([p(x,y+d,za),p(x+w,y+d,za),p(x+w,y+d,zb),p(x,y+d,zb)],"rgba(20,26,40,.82)");
+    poly([p(x+w,y,za),p(x+w,y+d,za),p(x+w,y+d,zb),p(x+w,y,zb)],"rgba(24,32,50,.82)");});}
+  if(opt.img){const p0=p(x,y,z0+h),px=p(x+w,y,z0+h),py=p(x,y+d,z0+h);
+    ctx.save();ctx.transform((px[0]-p0[0])/240,(px[1]-p0[1])/240,(py[0]-p0[0])/240,(py[1]-p0[1])/240,p0[0],p0[1]);ctx.drawImage(opt.img,0,0);ctx.restore();
+    poly([p(x,y,z0+h),p(x+w,y,z0+h),p(x+w,y+d,z0+h),p(x,y+d,z0+h)],"rgba(0,0,0,0)","rgba(244,167,72,.8)");}
+  else{poly([p(x,y,z0+h),p(x+w,y,z0+h),p(x+w,y+d,z0+h),p(x,y+d,z0+h)],opt.hi?"#ffd089":top,INK);
+    if(opt.grid){const n=opt.grid;for(let k=1;k<n;k++){seg(p(x+w*k/n,y,z0+h),p(x+w*k/n,y+d,z0+h),"rgba(6,10,19,.4)");seg(p(x,y+d*k/n,z0+h),p(x+w,y+d*k/n,z0+h),"rgba(6,10,19,.4)");}}}
+}
+function txt(s,x,y,col,size,al){ctx.font=Math.round((size||12)*1.45)+"px JetBrains Mono, monospace";ctx.fillStyle=col||"#97a3bd";ctx.textAlign=al||"center";ctx.fillText(s,x,y);}
+function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+function frame(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);}
+
+/* ---- step drawings ---- */
+function d0(){
+  const o={x:450,y:215,s:36};
+  box(o,0,0,6,6,.28,{img:(function(){const c=document.createElement("canvas");c.width=240;c.height=240;drawSlice(c,{});return c;})()});
+  const p=mk(o);
+  txt("224 rows",p(0,3,.3)[0]-62,p(0,3,.3)[1]+4,AMB,13);
+  txt("224 columns",p(3,6,0)[0]+8,p(3,6,0)[1]+26,AMB,13);
+  const r=p(6,0,.14);txt("3 channels (R, G, B)",r[0]+86,r[1]+34,SKY,13);
+  seg(p(6,6,.28),[p(6,6,.28)[0]+36,p(6,6,.28)[1]+4],SKY,2);
+  txt("one picture = a flat slab",450,CH-30,"#e9eef8",15);
+}
+const STAGES=[{fp:6,ch:3,res:224,lab:"224×224×3",n:"input"},{fp:4.08,ch:96,res:56,lab:"56×56×96",n:"stem + stage 1"},{fp:3.12,ch:192,res:28,lab:"28×28×192",n:"stage 2"},{fp:2.16,ch:384,res:14,lab:"14×14×384",n:"stage 3"},{fp:1.7,ch:768,res:7,lab:"7×7×768",n:"stage 4"}];
+function d1(){
+  const cx=[105,300,450,580,705],base=330,s=16;
+  STAGES.forEach((g,i)=>{const o={x:cx[i],y:base-20,s:s};const h=.25+g.ch/768*5.2;const on=i<=ST.sub;
+    ctx.globalAlpha=on?1:.22;
+    box(o,-g.fp/2,-g.fp/2,g.fp,g.fp,h,{lines:Math.max(1,Math.min(14,Math.round(g.ch/56))),grid:g.res>=28?0:g.res,glow:i===ST.sub,hi:false});
+    ctx.globalAlpha=1;
+    txt(g.lab,cx[i],base+62,on?"#e9eef8":"#5f6c88",12);txt(g.n,cx[i],base+84,on?AMB:"#5f6c88",11);
+    if(i<4)txt("→",(cx[i]+cx[i+1])/2,base-6,"#5f6c88",22);});
+  txt("width × height shrink · depth grows",450,38,"#e9eef8",15);
+  txt("224 → 56 → 28 → 14 → 7 wide",450,CH-34,AMB,12);txt("3 → 96 → 192 → 384 → 768 deep",450,CH-12,SKY,12);
+}
+const IMG240=document.createElement("canvas");IMG240.width=240;IMG240.height=240;
+function grid7(o,sel,labels){
+  const order=[];for(let r=0;r<7;r++)for(let c=0;c<7;c++)order.push([r,c]);
+  order.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+  order.forEach(([r,c])=>{const on=sel&&sel[0]===r&&sel[1]===c;box(o,c,r,.82,.82,on?2.6:1.5,{hi:on,glow:on,lines:on?10:6});
+    if(labels){const p=mk(o)(c+.41,r+.41,(on?2.6:1.5));txt(String(r*7+c),p[0],p[1]-3,"#060a13",9);}});
+}
+function d2(){
+  drawSlice(IMG240,{});
+  const X=24,Y=56,Z=336;ctx.drawImage(IMG240,X,Y,Z,Z);
+  ctx.strokeStyle="rgba(244,167,72,.6)";ctx.lineWidth=1;
+  for(let k=0;k<=7;k++){ctx.beginPath();ctx.moveTo(X+k*Z/7,Y);ctx.lineTo(X+k*Z/7,Y+Z);ctx.stroke();ctx.beginPath();ctx.moveTo(X,Y+k*Z/7);ctx.lineTo(X+Z,Y+k*Z/7);ctx.stroke();}
+  const [r,c]=ST.cell;ctx.fillStyle="rgba(244,167,72,.35)";ctx.fillRect(X+c*Z/7,Y+r*Z/7,Z/7,Z/7);ctx.strokeStyle=AMB;ctx.lineWidth=3;ctx.strokeRect(X+c*Z/7,Y+r*Z/7,Z/7,Z/7);
+  txt("the picture: 224 × 224 pixels",X+Z/2,Y-14,"#e9eef8",13);
+  txt("click a block",X+Z/2,Y+Z+22,AMB,12);
+  txt("rows "+(r*32)+"–"+(r*32+31)+", columns "+(c*32)+"–"+(c*32+31),X+Z/2,Y+Z+44,"#97a3bd",10);
+  txt("32 × 32 = 1,024 pixels",X+Z/2,Y+Z+66,"#97a3bd",10);
+  const o={x:660,y:130,s:30};grid7(o,[r,c],false);
+  txt("what the body outputs: 7 × 7 = 49 spots",660,46,"#e9eef8",12);
+  txt("spot ("+r+", "+c+") = 768 numbers (the tall tower)",660,CH-20,SKY,11);
+  
+}
+function d3(){
+  const t=ease(ST.t),o={x:193,y:150,s:15};const p=mk(o);
+  const list=[];for(let i=0;i<49;i++){const gx=i%7,gy=Math.floor(i/7);const lx=i*.62,ly=-i*.62+10;list.push({i:i,x:gx+(lx-gx)*t,y:gy+(ly-gy)*t});}
+  list.sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.i-b.i);
+  list.forEach(q=>{box(o,q.x,q.y,.82-.22*t,.82-.22*t,1.5,{lines:6});const pp=p(q.x+.41-.11*t,q.y+.41-.11*t,1.5);if(t<.5)txt(String(q.i),pp[0],pp[1]-3,"#060a13",6);});
+  txt(t<.05?"7 × 7 grid · 7×7×768":t>.95?"a list of 49 patches · 49×768":"unrolling…",450,CH-64,"#e9eef8",13);
+  txt("read row by row: 0, 1 … 6, then 7, 8 … 48",450,CH-40,AMB,11);
+  txt("no number changes, only the layout",450,CH-18,"#97a3bd",11);
+}
+function weights(q,h){
+  const [qr,qc]=q,tum=[2,4],w=[];let sum=0;
+  const sig=[1.1,2.2,.7,3][h],tb=[2.2,.6,1.2,0][h];
+  for(let r=0;r<7;r++)for(let c=0;c<7;c++){const d2_=(r-qr)*(r-qr)+(c-qc)*(c-qc);const dt=(r-tum[0])*(r-tum[0])+(c-tum[1])*(c-tum[1]);
+    const v=Math.exp(-d2_/(2*sig*sig))*(1+tb*Math.exp(-dt/2.5))+(h===3?.18:0);w.push(v);sum+=v;}
+  return w.map(v=>v/sum);
+}
+function d4(){
+  const X=24,Y=70,Z=336;drawSlice(IMG240,{});ctx.drawImage(IMG240,X,Y,Z,Z);
+  const W=weights(ST.q,ST.head),mx=Math.max(...W);
+  for(let i=0;i<49;i++){const r=Math.floor(i/7),c=i%7;ctx.fillStyle="rgba(244,167,72,"+(.12+.75*W[i]/mx)+")";ctx.fillRect(X+c*Z/7,Y+r*Z/7,Z/7,Z/7);
+    txt((W[i]*100).toFixed(0)+"%",X+(c+.5)*Z/7,Y+(r+.5)*Z/7+4,"#060a13",11);}
+  ctx.strokeStyle="rgba(6,10,19,.5)";for(let k=0;k<=7;k++){ctx.beginPath();ctx.moveTo(X+k*Z/7,Y);ctx.lineTo(X+k*Z/7,Y+Z);ctx.stroke();ctx.beginPath();ctx.moveTo(X,Y+k*Z/7);ctx.lineTo(X+Z,Y+k*Z/7);ctx.stroke();}
+  const [qr,qc]=ST.q;ctx.strokeStyle=SKY;ctx.lineWidth=4;ctx.strokeRect(X+qc*Z/7,Y+qr*Z/7,Z/7,Z/7);
+  txt("click the patch that asks (blue frame)",X+Z/2,Y-26,"#e9eef8",13);txt("amber % = how much it looks at each patch (adds to 100%)",X+Z/2,Y-8,"#97a3bd",11);
+  const MX=470,MY=70,MZ=392,cs=MZ/49;
+  for(let r=0;r<49;r++){const wr=weights([Math.floor(r/7),r%7],ST.head),m2=Math.max(...wr);for(let c=0;c<49;c++){ctx.fillStyle="rgba(78,163,242,"+(.08+.8*wr[c]/m2)+")";ctx.fillRect(MX+c*cs,MY+r*cs,cs,cs);}}
+  const qi=qr*7+qc;ctx.strokeStyle=AMB;ctx.lineWidth=2;ctx.strokeRect(MX,MY+qi*cs,MZ,cs);
+  ctx.strokeStyle="rgba(244,167,72,.35)";ctx.strokeRect(MX,MY,MZ,MZ);
+  txt("all 49 × 49 scores",MX+MZ/2,MY-26,"#e9eef8",13);txt("each row = one patch asking about all 49",MX+MZ/2,MY-8,"#97a3bd",11);
+  txt("row "+qi+" (highlighted)",MX+MZ/2,MY+MZ+20,AMB,12);
+  txt("head "+(ST.head+1)+" of 4 · toy weights",MX+MZ/2,MY+MZ+40,"#97a3bd",11);
+}
+function slab(o,x,lab,top){box(o,x,0,5,1.2,2.4,{top:top||AMB,lines:12,grid:0});const p=mk(o)(x+2.5,.6,2.4);txt(lab,p[0],mk(o)(x+2.5,1.2,0)[1]+58,"#e9eef8",12);}
+function d5(){
+  const o={x:150,y:190,s:20};
+  slab({x:120,y:200,s:19},0,"original patches",AMB);slab({x:440,y:200,s:19},0,"attention output",AMB);slab({x:760,y:200,s:19},0,"sum, then LayerNorm","#ffd089");
+  txt("+",285,235,"#e9eef8",34);txt("→",610,235,"#e9eef8",34);
+  txt("each slab = 49 patches × 768 numbers",450,CH-70,AMB,13);
+  txt("Add: number + number, patch by patch",450,CH-46,"#97a3bd",12);
+  txt("shape stays 49 × 768",450,CH-24,SKY,13);
+}
+function d6(){
+  const t=ease(ST.t),o={x:450,y:170,s:15},p=mk(o);
+  const list=[];for(let i=0;i<49;i++){const lx=i*.62-14.9,ly=-i*.62+14.9;list.push({i:i,x:lx+(0-lx)*t,y:ly+(0-ly)*t});}
+  list.sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.i-b.i);
+  list.forEach(q=>{box(o,q.x-.3,q.y-.3,.6+.5*t,.6+.5*t,1.5+t*1.6,{lines:6});});
+  txt(t<.05?"49 patches · 49 × 768":t>.95?"one tower · 768 numbers":"averaging…",450,CH-64,"#e9eef8",13);
+  txt("each of the 768 numbers = average of its 49 values",450,CH-40,AMB,11);
+  txt("49 × 768  →  768",450,CH-18,SKY,12);
+}
+function d7(){
+  const o={x:170,y:360,s:20};
+  box(o,-.7,-.7,1.4,1.4,6.4,{lines:16,glow:true,dimBands:[[.1,.2],[.38,.45],[.62,.72],[.85,.92]]});
+  txt("768 numbers",170,CH-52,SKY,13);txt("grey bands = switched off (dropout)",170,CH-24,"#97a3bd",11);
+  txt("Dense 4",330,210,"#e9eef8",14);txt("→",330,240,"#e9eef8",30);txt("softmax",330,270,AMB,13);
+  const names=["glioma","meningioma","no tumour","pituitary"],pr=[.91,.05,.02,.02];
+  names.forEach((n,i)=>{const y=150+i*62,bw=300*pr[i];
+    ctx.fillStyle="#16223a";ctx.fillRect(520,y,300,26);ctx.fillStyle=i===0?AMB:SKY;ctx.fillRect(520,y,Math.max(3,bw),26);
+    txt(n,508,y+18,i===0?AMB:"#97a3bd",12,"right");txt(pr[i].toFixed(2),830,y+18,"#e9eef8",12,"left");});
+  txt("4 probabilities (example) · sum = 1",650,118,"#e9eef8",13);
+  txt("the biggest bar is the answer: glioma",670,410,AMB,13);
+}
+const DRAW=[d0,d1,d2,d3,d4,d5,d6,d7];
+/* whole model in one row: the "build" */
+function d8(){
+  const img=document.createElement("canvas");img.width=240;img.height=240;drawSlice(img,{});
+  const lab=(x,a,b)=>{txt(a,x,410,"#e9eef8",11);txt(b,x,432,SKY,10);};
+  const arrow=(x)=>txt("→",x,250,"#5f6c88",20);
+  box({x:75,y:230,s:9},-3,-3,6,6,.3,{img:img});lab(75,"Input","224×224×3");arrow(150);
+  const o2={x:235,y:200,s:10};const ord=[];for(let r=0;r<7;r++)for(let c=0;c<7;c++)ord.push([r,c]);ord.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+  ord.forEach(([r,c])=>box(o2,c-3.5,r-3.5,.82,.82,3,{lines:4}));lab(235,"ConvNeXt body","7×7×768");arrow(318);
+  box({x:385,y:225,s:10},-3.2,-.5,6.4,1,3,{lines:6});lab(380,"Reshape","49×768");arrow(455);
+  const MX=480,MY=190,MZ=84,cs=MZ/49;for(let r=0;r<49;r++){const w=weights([Math.floor(r/7),r%7],0),m=Math.max(...w);for(let c=0;c<49;c++){ctx.fillStyle="rgba(78,163,242,"+(.08+.8*w[c]/m)+")";ctx.fillRect(MX+c*cs,MY+r*cs,cs,cs);}}
+  ctx.strokeStyle="rgba(244,167,72,.6)";ctx.strokeRect(MX,MY,MZ,MZ);txt("Attention",522,410,"#e9eef8",11);txt("+ Add + Norm",522,428,"#e9eef8",11);txt("49×768",522,448,SKY,10);arrow(590);
+  box({x:640,y:250,s:12},-.7,-.7,1.4,1.4,5,{lines:10,glow:true});lab(645,"Pooling","768");arrow(700);
+  const pr=[.91,.05,.02,.02];pr.forEach((p,i)=>{const y=175+i*30;ctx.fillStyle="#16223a";ctx.fillRect(725,y,140,18);ctx.fillStyle=i===0?AMB:SKY;ctx.fillRect(725,y,Math.max(3,140*p),18);});
+  lab(795,"Dropout + Dense 4","4 probabilities");
+  txt("build_hybrid() = this whole chain, from one picture to 4 probabilities",450,40,"#e9eef8",12);
+  txt("orange top = where · blue sides = what (channels) · not to scale",450,CH-30,"#97a3bd",10);
+}
+DRAW.push(d8);
+function draw(){if(!ctx)return;frame();DRAW[ST.step]();}
+const H3CAP=["One picture as a block: 224 wide, 224 high, 3 deep (R, G, B).",
+ "Press the stage buttons: the body shrinks width × height and grows the depth.",
+ "Click a block on the picture: that 32 × 32 block becomes ONE spot (one tall tower of 768 numbers).",
+ "Watch the 49 towers walk into a line. No number changes.",
+ "Click a patch: amber % = how much it looks at each patch. Right: all 49 × 49 scores. Try the 4 heads.",
+ "original 49×768 + attention 49×768 → same shape.",
+ "Watch the 49 towers merge into one tower of 768 averages.",
+ "768 numbers → dropout (grey bands, training only) → Dense 4 → softmax.",
+ "The whole build, left to right."];
+S.h3=(k,el)=>{
+  cancelAnimationFrame(raf);el.innerHTML="";
+  const c=document.createElement("canvas");c.width=CW*DPR;c.height=CH*DPR;
+  c.style.cssText="width:100%;height:auto;display:block;border-radius:10px;background:radial-gradient(ellipse at 50% 30%,#0f1a33,#070c18)";
+  el.appendChild(c);ctx=c.getContext("2d");ST.step=k;
+  const bt=document.createElement("div");bt.className="btns";el.appendChild(bt);
+  const cap=document.createElement("p");cap.className="cap";cap.textContent=H3CAP[k]+(k===2||k===4||k===7||k===0||k===8?" Drawn picture; attention weights and probabilities are examples.":"");el.appendChild(cap);
+  function ctl(){bt.innerHTML="";
+    if(k===1)STAGES.forEach((g,i)=>{const b=document.createElement("button");b.className="btn"+(ST.sub===i?" on":"");b.textContent=i===0?"input":"stage "+i;b.onclick=()=>{ST.sub=i;ctl();draw();};bt.appendChild(b);});
+    if(k===3||k===6){const b=document.createElement("button");b.className="btn on";b.textContent="↻ replay";b.onclick=play;bt.appendChild(b);}
+    if(k===4)[0,1,2,3].forEach(h=>{const b=document.createElement("button");b.className="btn"+(ST.head===h?" on":"");b.textContent="head "+(h+1);b.onclick=()=>{ST.head=h;ctl();draw();};bt.appendChild(b);});}
+  ctl();
+  c.addEventListener("click",e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*CW/r.width,y=(e.clientY-r.top)*CH/r.height;
+    if(k===2){const X=24,Y=56,Z=336;if(x>=X&&x<X+Z&&y>=Y&&y<Y+Z){ST.cell=[Math.floor((y-Y)/(Z/7)),Math.floor((x-X)/(Z/7))];draw();}}
+    if(k===4){const X=24,Y=70,Z=336;if(x>=X&&x<X+Z&&y>=Y&&y<Y+Z){ST.q=[Math.floor((y-Y)/(Z/7)),Math.floor((x-X)/(Z/7))];draw();}}});
+  if(k===3||k===6)play();else{ST.t=1;draw();}
+};
+
+/* ===== v4: rotatable 3D model (Three.js), journey, results, demo prep ===== */
+/* Real layer list of keras ConvNeXtTiny (133 layers), checked by building the model: [name, first layer, last layer, weights] */
+const KL=[["input_layer",0,0,0],["prestem_normalization",1,1,0],["stem",2,2,4896],["s0b0",3,9,79296],["s0b1",10,16,79296],["s0b2",17,23,79296],["down0",24,24,74112],["s1b0",25,31,306048],["s1b1",32,38,306048],["s1b2",39,45,306048],["down1",46,46,295680],["s2b0",47,53,1201920],["s2b1",54,60,1201920],["s2b2",61,67,1201920],["s2b3",68,74,1201920],["s2b4",75,81,1201920],["s2b5",82,88,1201920],["s2b6",89,95,1201920],["s2b7",96,102,1201920],["s2b8",103,109,1201920],["down2",110,110,1181184],["s3b0",111,117,4763136],["s3b1",118,124,4763136],["s3b2",125,131,4763136],["ln",132,132,1536]];
+/* per-layer weights inside one ConvNeXt block: depthwise, layernorm, pw1, gelu, pw2, layer_scale, identity */
+const BLKW={s0:[4800,192,37248,0,36960,96,0],s1:[9600,384,148224,0,147648,192,0],s2:[19200,768,591360,0,590208,384,0],s3:[38400,1536,2362368,0,2360064,768,0]};
+const MODES={s1:{K:133,lab:"Step 1 · body locked",lr:"1e-3",tr:792580},u100:{K:0,lab:"base.trainable = True (all 133 open for a moment)",lr:"-",tr:28612708},
+ u10:{K:119,lab:"Step 2 · unlock top 10%",lr:"5e-4",tr:10281988,res:733},u25:{K:99,lab:"Step 2 · unlock top 25% (FINAL)",lr:"5e-4",tr:18057220,res:738},u50:{K:66,lab:"Step 2 · unlock top 50%",lr:"5e-4",tr:23476612,res:729}};
+const fmt=n=>n.toLocaleString("en-US");
+function unlockedW(K){let s=0;KL.forEach(b=>{const[n,a,e,p]=b;if(e<K)return;if(a>=K){s+=p;return;}const st=n.slice(0,2),w=BLKW[st];for(let i=a;i<=e;i++)if(i>=K)s+=w[i-a];});return s;}
+
+/* 3D elements, in the order a picture travels */
+const EL=[];
+(function(){
+ const add=(o)=>EL.push(o);
+ add({id:"input",grp:"input",lab:"picture 224×224×3",s:224,c:3,kind:"none",sh:"224 × 224 × 3",w:0,
+  say:"One MRI picture: 224 pixels wide, 224 high, 3 colour channels (R, G, B, all the same grey). Pixels are 0–255.",code:"inputs = tf.keras.Input((224, 224, 3))"});
+ add({id:"prestem_normalization",grp:"norm",lab:"",s:224,c:3,kind:"none",sh:"224 × 224 × 3",w:0,L:[1,1],
+  say:"ConvNeXt normalizes the pixels itself (ImageNet mean and spread). That is why every prep must give back 0–255 pictures. No weights to learn.",code:"(inside ConvNeXtTiny)"});
+ add({id:"stem",grp:"stem",lab:"",s:56,c:96,kind:"body",sh:"56 × 56 × 96",w:4896,L:[2,2],
+  say:"The stem cuts the picture into 4 × 4 pixel tiles and turns each tile into 96 numbers (a 4 × 4 convolution with stride 4, then LayerNorm). 224 ÷ 4 = 56.",code:"(inside ConvNeXtTiny)"});
+ const st=[[0,56,96,3],[1,28,192,3],[2,14,384,9],[3,7,768,3]];
+ st.forEach(([g,s,c,n])=>{
+  if(g>0){const d=KL.find(b=>b[0]==="down"+(g-1));add({id:"down"+(g-1),grp:"stage"+g,lab:"",s:s,c:c,kind:"body",sh:s+" × "+s+" × "+c,w:d[3],L:[d[1],d[2]],down:1,
+   say:"Downsampling: LayerNorm, then a 2 × 2 convolution with stride 2. The grid halves ("+(s*2)+" → "+s+") and the channels double ("+(c/2)+" → "+c+"). Smaller map, deeper meaning.",code:"(inside ConvNeXtTiny)"});}
+  for(let b=0;b<n;b++){const k=KL.find(x=>x[0]==="s"+g+"b"+b);
+   add({id:"s"+g+"b"+b,grp:"stage"+g,lab:b===0?("stage "+g+" · "+n+" blocks"):"",s:s,c:c,kind:"body",sh:s+" × "+s+" × "+c,w:k[3],L:[k[1],k[2]],
+    say:"Stage "+g+", block "+b+" (7 Keras layers). A 7 × 7 depthwise convolution looks at each spot's neighbourhood, LayerNorm steadies, then two Dense layers widen to "+(4*c)+" channels and back to "+c+" with GELU in between. The block's input is added back at the end (a residual, like ResNet).",code:"(inside ConvNeXtTiny)"});}
+ });
+ add({id:"ln",grp:"stage3",lab:"",s:7,c:768,kind:"body",sh:"7 × 7 × 768",w:1536,L:[132,132],say:"The last LayerNorm of ConvNeXt (layer 132 of 133). Out comes a 7 × 7 grid with 768 numbers per spot.",code:"x = base(inputs, training=False)"});
+ add({id:"reshape",grp:"head",lab:"49 patches",kind:"tok",sh:"49 × 768",w:0,say:"Reshape: the 7 × 7 grid is unrolled into a list of 49 patches. Each patch = one 32 × 32 area of the picture, described by 768 numbers. No number changes, only the arrangement.",code:"x = tf.keras.layers.Reshape((49, 768))(x)"});
+ add({id:"mha",grp:"head",lab:"attention · 4 heads",kind:"tok",att:1,sh:"49 × 768",w:787968,say:"MultiHeadAttention: every patch compares itself with all 49 patches (49 × 49 = 2,401 scores per head) and mixes in what matters. 4 heads = 4 different ways of looking. Weights: q, k, v (768 × 256 + 256 each) + output (256 × 768 + 768) = 787,968.",code:"attn = tf.keras.layers.MultiHeadAttention(num_heads=4, key_dim=64)(x, x)"});
+ add({id:"addln",grp:"head",lab:"add + norm",kind:"tok",sh:"49 × 768",w:1536,say:"Add the attention result to the original patches (nothing is lost), then LayerNormalization (1,536 weights: 768 scales + 768 shifts).",code:"x = tf.keras.layers.LayerNormalization()(tf.keras.layers.Add()([x, attn]))"});
+ add({id:"gap",grp:"head",lab:"average · 768",kind:"vec",sh:"768",w:0,say:"GlobalAveragePooling1D: average the 49 patches into one list of 768 numbers for the whole picture.",code:"x = tf.keras.layers.GlobalAveragePooling1D()(x)"});
+ add({id:"drop",grp:"head",lab:"dropout 0.3",kind:"vec",drop:1,sh:"768",w:0,say:"Dropout 0.3: while training, a random 30% of the 768 numbers are switched off (dark), a new choice every batch. At test time nothing is switched off. We tested 0.5: worse (mean 732 vs 737).",code:"x = tf.keras.layers.Dropout(0.3)(x)"});
+ add({id:"dense",grp:"head",lab:"Dense 4 · softmax",kind:"out",sh:"4",w:3076,say:"Dense 4 with softmax: 768 × 4 + 4 = 3,076 weights give 4 scores, softmax turns them into 4 probabilities that add up to 1 (glioma, meningioma, no tumour, pituitary). Bar heights here are an example.",code:"outputs = tf.keras.layers.Dense(4, activation=\"softmax\")(x)"});
+})();
+const GRPN={input:"Input",norm:"Normalization",stem:"Stem",stage0:"Stage 0",stage1:"Stage 1",stage2:"Stage 2",stage3:"Stage 3",head:"Your head (new layers)"};
+
+const M3={ok:false,mode:"u25",sel:null,focus:null,tour:-1};
+function m3init(){
+ if(M3.ok||!window.THREE)return M3.ok;
+ const T=THREE;
+ const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(38,1.6,.1,400);
+ sc.add(new T.AmbientLight(0xffffff,.55));const dl=new T.DirectionalLight(0xffffff,.8);dl.position.set(-6,10,8);sc.add(dl);
+ const dl2=new T.DirectionalLight(0x88aaff,.35);dl2.position.set(8,-4,-6);sc.add(dl2);
+ const world=new T.Group();sc.add(world);
+ const sz=s=>.35*Math.sqrt(s)+.2, th=c=>.1+c/768*1.25;
+ let x=0;const GAP=.32;
+ EL.forEach(e=>{
+  if(e.kind==="tok"){e.dx=.2;e.h=49*.115;}else if(e.kind==="vec"){e.dx=.24;e.h=3.2;}else if(e.kind==="out"){e.dx=.5;e.h=2.4;}
+  else{e.dx=e.id==="input"?.12:e.id==="prestem_normalization"?.08:e.down?.16:th(e.c);e.h=sz(e.s);}
+  if(e.id==="s0b0"||e.id==="down0"||e.id==="down1"||e.id==="down2"||e.id==="reshape")x+=.5;
+  e.x=x+e.dx/2;x+=e.dx+(e.grp==="head"?1.15:GAP);
+ });
+ const total=x;world.position.x=-total/2;
+ /* MRI texture for the picture */
+ const tex=new T.CanvasTexture(base);
+ M3.T=T;M3.r=r;M3.sc=sc;M3.cam=cam;M3.world=world;M3.tex=tex;M3.total=total;
+ M3.meshes=[];M3.tgt=new T.Vector3(0,0,0);M3.cur=new T.Vector3(0,0,0);
+ M3.sph={th:.14,ph:1.28,R:total*1.0};M3.goal={th:.14,ph:1.28,R:total*1.0};
+ M3.pulse=new T.Mesh(new T.SphereGeometry(.28,24,16),new T.MeshBasicMaterial({color:0xffe2b0}));M3.pulse.visible=false;world.add(M3.pulse);
+ const glow=new T.PointLight(0xf4a748,2.2,6);M3.pulse.add(glow);
+ build3D();
+ const ray=new T.Raycaster(),mv=new T.Vector2();
+ const cv=r.domElement;cv.style.touchAction="none";
+ const P=new Map();let down=null,moved=0,pinch=0;
+ cv.addEventListener("pointerdown",ev=>{cv.setPointerCapture(ev.pointerId);P.set(ev.pointerId,[ev.clientX,ev.clientY]);down=[ev.clientX,ev.clientY];moved=0;
+  if(P.size===2){const a=[...P.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);}});
+ cv.addEventListener("pointermove",ev=>{if(!P.has(ev.pointerId))return;const p=P.get(ev.pointerId),dx=ev.clientX-p[0],dy=ev.clientY-p[1];P.set(ev.pointerId,[ev.clientX,ev.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(P.size===2){const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch)M3.goal.R=Math.max(3,Math.min(80,M3.goal.R*pinch/d));pinch=d;return;}
+  M3.goal.th-=dx*.008;M3.goal.ph=Math.max(.15,Math.min(2.95,M3.goal.ph-dy*.006));});
+ const up=ev=>{P.delete(ev.pointerId);pinch=0;
+  if(down&&moved<6&&ev.type==="pointerup"){const b=cv.getBoundingClientRect();mv.x=((ev.clientX-b.left)/b.width)*2-1;mv.y=-((ev.clientY-b.top)/b.height)*2+1;
+   ray.setFromCamera(mv,cam);const h=ray.intersectObjects(M3.meshes,false)[0];if(h)m3select(h.object.userData.id,true);}
+  down=null;};
+ cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+ cv.addEventListener("wheel",ev=>{ev.preventDefault();M3.goal.R=Math.max(3,Math.min(80,M3.goal.R*(ev.deltaY>0?1.1:.9)));},{passive:false});
+ cv.addEventListener("dblclick",()=>m3view("home"));
+ M3.ok=true;requestAnimationFrame(m3loop);return true;
+}
+function matFor(T,col,op){return new T.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.28,roughness:.55,metalness:.1,transparent:true,opacity:op});}
+function build3D(){
+ const T=M3.T,w=M3.world;M3.meshes.forEach(m=>{w.remove(m.userData.root||m);});
+ (M3.roots||[]).forEach(o=>w.remove(o));M3.roots=[];M3.meshes=[];
+ const K=MODES[M3.mode].K,AMB=0xf4a748,SKY=0x4ea3f2,GRY=0x8a93a8;
+ const box=(e,x0,dx,h,d,col,mats)=>{const g=new T.BoxGeometry(dx,h,d);const m=new T.Mesh(g,mats||matFor(T,col,.92));m.position.set(x0,0,0);m.userData.id=e.id;m.userData.col=col;
+  const ed=new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:col===GRY?0xcfd6e6:0xffffff,transparent:true,opacity:.35}));m.add(ed);w.add(m);M3.roots.push(m);M3.meshes.push(m);return m;};
+ EL.forEach(e=>{
+  if(e.kind==="none"){
+   if(e.id==="input"){const side=matFor(T,GRY,.9),pic=new T.MeshBasicMaterial({map:M3.tex,transparent:true,opacity:1});box(e,e.x,e.dx,e.h,e.h,GRY,[pic,pic,side,side,side,side]);}
+   else box(e,e.x,e.dx,e.h,e.h,GRY);return;}
+  if(e.kind==="body"){const n=e.L[1]-e.L[0]+1,lk=Math.max(0,Math.min(n,K-e.L[0]));
+   if(lk===n)box(e,e.x,e.dx,e.h,e.h,SKY);else if(lk===0)box(e,e.x,e.dx,e.h,e.h,AMB);
+   else{const f=lk/n,x0=e.x-e.dx/2;box(e,x0+e.dx*f/2,e.dx*f,e.h,e.h,SKY);box(e,x0+e.dx*f+e.dx*(1-f)/2,e.dx*(1-f),e.h,e.h,AMB);}
+   return;}
+  if(e.kind==="tok"){const g=new T.Group();g.position.x=e.x;w.add(g);M3.roots.push(g);
+   for(let i=0;i<49;i++){const m=new T.Mesh(new T.BoxGeometry(e.dx,.09,.9),matFor(T,e.id==="reshape"?SKY:AMB,.9));m.position.y=(i-24)*.115;m.userData.id=e.id;m.userData.col=e.id==="reshape"?SKY:AMB;g.add(m);M3.meshes.push(m);}
+   if(e.att){const cols=[0xf4a748,0x5dd39e,0xc792ea,0x4ea3f2],r=rng(5);
+    for(let h=0;h<4;h++)for(let k=0;k<5;k++){const a=Math.floor(r()*49),b=Math.floor(r()*49);if(a===b)continue;
+     const ya=(a-24)*.115,yb=(b-24)*.115,mid=(ya+yb)/2,rad=Math.abs(ya-yb)/2;
+     const cur=new T.EllipseCurve(0,mid,rad*.55+.1,rad,-Math.PI/2,Math.PI/2,false,0);const pts=cur.getPoints(30).map(p=>new T.Vector3(-p.x*0+0,p.y,0).add(new T.Vector3(0,0,0)));
+     const pts3=cur.getPoints(30).map(p=>new T.Vector3(0,p.y,(h-1.5)*.25+p.x*0)).map((v,i,arr)=>{v.x=-Math.sin(Math.PI*i/(arr.length-1))*(.35+rad*.35);return v;});
+     const ln=new T.Line(new T.BufferGeometry().setFromPoints(pts3),new T.LineBasicMaterial({color:cols[h],transparent:true,opacity:.75}));g.add(ln);}}
+   return;}
+  if(e.kind==="vec"){const g=new T.Group();g.position.x=e.x;w.add(g);M3.roots.push(g);const dark=[2,5,9,11,15,18,21];
+   for(let i=0;i<24;i++){const off=e.drop&&dark.includes(i);const m=new T.Mesh(new T.BoxGeometry(e.dx,.12,.24),matFor(T,off?0x2a3550:AMB,off?.6:.92));m.position.y=(i-11.5)*.133;m.userData.id=e.id;m.userData.col=off?0x2a3550:AMB;g.add(m);M3.meshes.push(m);}
+   return;}
+  if(e.kind==="out"){const g=new T.Group();g.position.x=e.x;w.add(g);M3.roots.push(g);const pr=[.94,.03,.01,.02],cl=[0xf4a748,0x4ea3f2,0x5dd39e,0xc792ea];
+   pr.forEach((p,i)=>{const h=.12+p*2.2;const m=new T.Mesh(new T.BoxGeometry(.42,h,.42),matFor(T,cl[i],.95));m.position.set(0,-1.2+h/2,(i-1.5)*.55);m.userData.id=e.id;m.userData.col=cl[i];g.add(m);M3.meshes.push(m);});
+   return;}
+ });
+ m3paint();
+}
+function elIds(f){if(!f)return null;if(f==="body")return EL.filter(e=>e.kind==="body").map(e=>e.id);if(f==="head")return EL.filter(e=>e.grp==="head").map(e=>e.id);
+ if(f.startsWith("stage"))return EL.filter(e=>e.grp===f).map(e=>e.id);return [f];}
+function m3paint(){
+ const on=elIds(M3.sel||M3.focus);
+ M3.meshes.forEach(m=>{const lit=!on||on.includes(m.userData.id),mt=Array.isArray(m.material)?m.material:[m.material];
+  mt.forEach(x=>{x.opacity=lit?.94:.13;if(x.emissiveIntensity!==undefined)x.emissiveIntensity=lit&&on?.55:.28;});
+  m.children.forEach(c=>{if(c.material)c.material.opacity=lit?.35:.05;});});
+}
+function centerOf(ids){const es=EL.filter(e=>ids.includes(e.id));const a=Math.min(...es.map(e=>e.x-e.dx/2)),b=Math.max(...es.map(e=>e.x+e.dx/2));return {x:(a+b)/2+M3.world.position.x,len:b-a,h:Math.max(...es.map(e=>e.h))};}
+function m3view(v){
+ if(!M3.ok)return;
+ if(v==="home"){M3.tgt.set(0,0,0);M3.goal={th:.14,ph:1.28,R:M3.total*.62/(.344*Math.max(.8,M3.cam.aspect))};}
+ else if(v==="side"){M3.tgt.set(0,0,0);M3.goal={th:0,ph:Math.PI/2,R:M3.total*1.15};}
+ else if(v==="top"){M3.tgt.set(0,0,0);M3.goal={th:0,ph:.2,R:M3.total*.9};}
+ else{const ids=elIds(v);if(!ids)return;const c=centerOf(ids);M3.tgt.set(c.x,0,0);M3.goal={th:-.55,ph:1.2,R:Math.max(5,Math.max(c.len*1.25,c.h*2.2))};}
+}
+function m3select(id,fromClick){M3.sel=id;m3paint();m3info();if(fromClick)m3view(id);}
+function m3setMode(m){M3.mode=m;if(M3.ok)build3D();m3info();$$(".m3mode").forEach(b=>b.classList.toggle("on",b.dataset.m===m));m3sum();}
+let m3host=null,m3labs=[];
+function m3loop(){
+ requestAnimationFrame(m3loop);
+ if(!M3.ok||!m3host||!M3.r.domElement.isConnected)return;
+ const s=M3.sph,g=M3.goal,k=.12;s.th+=(g.th-s.th)*k;s.ph+=(g.ph-s.ph)*k;s.R+=(g.R-s.R)*k;M3.cur.lerp(M3.tgt,k);
+ const c=M3.cam;c.position.set(M3.cur.x+s.R*Math.sin(s.ph)*Math.sin(s.th),M3.cur.y+s.R*Math.cos(s.ph),M3.cur.z+s.R*Math.sin(s.ph)*Math.cos(s.th));c.lookAt(M3.cur);
+ if(M3.tour>=0){const t=(performance.now()-M3.t0)/1000,per=1.25,i=Math.min(EL.length-1,Math.floor(t/per));
+  const e=EL[i],f=(t%per)/per;M3.pulse.visible=true;M3.pulse.position.set(e.x-e.dx/2+(e.dx+.3)*f,0,e.kind==="tok"||e.kind==="vec"?.7:e.h/2+.25);
+  if(i!==M3.tour){M3.tour=i;M3.sel=e.id;m3paint();m3info();}
+  if(t>EL.length*per){M3.tour=-1;M3.pulse.visible=false;}}
+ M3.r.render(M3.sc,c);
+ const W=m3host.clientWidth,H=m3host.clientHeight;
+ m3labs.forEach(o=>{const v=new M3.T.Vector3(o.x+M3.world.position.x,o.y,0).project(c);const vis=v.z<1&&v.x>-1.1&&v.x<1.1;o.el.style.display=vis?"block":"none";
+  o.el.style.left=((v.x+1)/2*W)+"px";o.el.style.top=((1-v.y)/2*H)+"px";});
+}
+/* mount the one shared 3D canvas into a container */
+function mount3D(el,o){
+ o=o||{};el.innerHTML="";
+ const wrap=document.createElement("div");wrap.className="m3wrap";wrap.style.height=(o.h||340)+"px";el.appendChild(wrap);
+ if(!m3init()){wrap.innerHTML='<p class="cap" style="padding:20px">The 3D view needs the three.js library from the internet and it did not load. Check the connection and reload the page.</p>';return;}
+ if(o.mode&&o.mode!==M3.mode){M3.mode=o.mode;build3D();}
+ M3.focus=o.focus||null;M3.sel=null;M3.tour=-1;M3.pulse.visible=false;m3paint();
+ wrap.appendChild(M3.r.domElement);m3host=wrap;
+ const lab=document.createElement("div");lab.className="m3labs";wrap.appendChild(lab);m3labs=[];
+ const groups={};EL.forEach(e=>{if(e.lab)groups[e.id]=e;});
+ let hi=0;Object.values(groups).forEach(e=>{const st=e.grp==="head"?(hi++%2)*.9:0;if(o.small&&!e.lab.startsWith("stage")&&e.id!=="mha")return;
+  const d=document.createElement("div");d.className="m3lab"+(e.grp==="head"?" hd":"");d.textContent=e.lab;lab.appendChild(d);m3labs.push({el:d,x:e.x,y:(e.kind==="tok"?2.95:e.kind==="vec"?1.75:e.kind==="out"?1.3:e.h/2)+.25+st});});
+ const hint=document.createElement("div");hint.className="m3hint";hint.textContent="drag = rotate · scroll / pinch = zoom · tap a block · double-tap = reset";wrap.appendChild(hint);
+ const fit=()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(!w)return;M3.r.setSize(w,h,false);M3.r.domElement.style.width=w+"px";M3.r.domElement.style.height=h+"px";M3.cam.aspect=w/h;M3.cam.updateProjectionMatrix();};
+ fit();if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(wrap);}
+ if(o.focus)m3view(o.focus);else m3view("home");
+ M3.sph={...M3.goal,R:M3.goal.R*1.25};
+}
+
+/* ===== scene used by the HYBRID cell lines: 3D on top, the flat drawing under it ===== */
+S.m3=(a,el)=>{
+ a=a||{};el.innerHTML="";
+ const top=document.createElement("div");el.appendChild(top);
+ const bar=document.createElement("div");bar.className="btns";bar.style.marginTop="8px";el.appendChild(bar);
+ const cap=document.createElement("p");cap.className="cap";el.appendChild(cap);
+ mount3D(top,{focus:a.f,mode:a.m||"u25",h:330,small:1});
+ const st=MODES[M3.mode];
+ const pill=(t,fn,on)=>{const b=document.createElement("button");b.className="btn"+(on?" on":"");b.textContent=t;b.onclick=fn;bar.appendChild(b);return b;};
+ pill("whole model",()=>{M3.focus=null;M3.sel=null;m3paint();m3view("home");});
+ if(a.f)pill("zoom to this line",()=>{M3.focus=a.f;m3paint();m3view(a.f);},true);
+ pill("▶ follow one picture",()=>{M3.focus=null;M3.t0=performance.now();M3.tour=0;m3view("home");});
+ cap.innerHTML='<span class="pill '+(M3.mode==="s1"?"b":"a")+'">'+st.lab+'</span> <span style="color:#4ea3f2">blue = locked</span> · <span style="color:#f4a748">orange = learns</span> · grey = no weights. Box size = grid size, box thickness = channels. The real layer list of ConvNeXt-Tiny was used.';
+ if(a.cmp){const d=document.createElement("div");el.appendChild(d);unlockTable(d);}
+ if(a.k!==undefined){const h=document.createElement("p");h.className="cap";h.style.marginTop="14px";h.innerHTML="<b>The same step, as a flat drawing:</b>";el.appendChild(h);const f=document.createElement("div");el.appendChild(f);S.h3(a.k,f);}
+};
+function unlockTable(el){
+ const rows=[["u10","10%",119],["u25","25% (final)",99],["u50","50%",66]];
+ el.innerHTML='<div class="tbl" style="margin-top:10px"><table><thead><tr><th>unlock</th><th>layers locked / open</th><th>body weights open</th><th>trainable in step 2</th><th>seed 1 result</th></tr></thead><tbody>'+
+ rows.map(r=>{const m=MODES[r[0]],uw=unlockedW(r[2]);return '<tr'+(r[0]==="u25"?' class="win"':'')+'><td><button class="btn m3mode'+(M3.mode===r[0]?" on":"")+'" data-m="'+r[0]+'">'+r[1]+'</button></td><td class="num">'+r[2]+' / '+(133-r[2])+'</td><td class="num">'+fmt(uw)+' ('+Math.round(uw/27820128*100)+'%)</td><td class="num">'+fmt(m.tr)+'</td><td class="num"><b>'+m.res+'</b> / 744</td></tr>';}).join("")+
+ '</tbody></table></div><p class="cap"><b>Surprise for the demo:</b> unlocking 25% of the <i>layers</i> opens '+Math.round(unlockedW(99)/27820128*100)+'% of the <i>weights</i>, because stage 3 alone holds '+fmt(1181184+3*4763136)+' of the 27,820,128 weights. Press a button to see the boundary move in 3D.</p>';
+ el.querySelectorAll(".m3mode").forEach(b=>b.onclick=()=>m3setMode(b.dataset.m));
+}
+function m3info(){const box=document.getElementById("m3info");if(!box)return;
+ const e=EL.find(x=>x.id===M3.sel);const md=MODES[M3.mode];
+ if(!e){box.innerHTML='<p class="cap">Tap any block in the 3D view, or press "follow one picture".</p>';return;}
+ let status="no weights to learn";
+ if(e.kind==="body"){const n=e.L[1]-e.L[0]+1,lk=Math.max(0,Math.min(n,md.K-e.L[0]));status=lk===n?'<span style="color:#4ea3f2">locked</span> in this mode':lk===0?'<span style="color:#f4a748">learns</span> in this mode':'<span style="color:#f4a748">partly open</span>: '+lk+' of its '+n+' layers locked, '+(n-lk)+' learn';}
+ else if(e.w>0)status='<span style="color:#f4a748">always learns</span> (new layer, starts random)';
+ box.innerHTML='<div class="cardh"><h3>'+(GRPN[e.grp]||"")+(e.grp.startsWith("stage")?" · "+e.id:"")+'</h3><span class="pill a">'+e.sh+'</span></div>'+
+  '<div class="say"><p>'+e.say+'</p><div class="l">'+esc(e.code)+'</div>'+
+  '<div class="row"><span class="box">weights: '+fmt(e.w)+'</span>'+(e.L?'<span class="box">Keras layers '+e.L[0]+(e.L[1]>e.L[0]?"–"+e.L[1]:"")+'</span>':'')+'<span class="box">'+status+'</span></div></div>';}
+function m3sum(){const s=document.getElementById("m3sum");if(!s)return;const m=MODES[M3.mode];
+ s.innerHTML='<div class="row"><span class="box lit">'+m.lab+'</span><span class="box">trainable weights: <b>'+fmt(m.tr)+'</b> of 28,612,708</span><span class="box">learning rate '+m.lr+'</span>'+(m.res?'<span class="box good">seed 1: '+m.res+' / 744</span>':'')+'</div>';}
+
+/* ===== param map: where the 27.8 million weights live ===== */
+function paramMap(K){
+ const parts=[["stem + stage 0",4896+3*79296],["stage 1",74112+3*306048],["stage 2",295680+9*1201920],["stage 3",1181184+3*4763136+1536],["head",792580]];
+ const tot=parts.reduce((a,p)=>a+p[1],0);let x=0,s='<svg viewBox="0 0 640 96" style="width:100%">';
+ const cols=["#2f6fb0","#3b86cf","#4ea3f2","#7cc0ff","#f4a748"];
+ parts.forEach((p,i)=>{const w=p[1]/tot*640;s+='<rect x="'+x+'" y="10" width="'+Math.max(1,w-2)+'" height="34" rx="4" fill="'+cols[i]+'"/>';
+  if(w>60)s+='<text x="'+(x+w/2)+'" y="32" font-size="11" text-anchor="middle" fill="#060a13" font-weight="700">'+p[0]+'</text>';
+  s+='<text x="'+(x+w/2)+'" y="62" font-size="10" text-anchor="middle" fill="#97a3bd">'+(w>40?(p[1]/1e6).toFixed(2)+"M":"")+'</text>';x+=w;});
+ const uw=unlockedW(K)+792580,ux=640-uw/tot*640;
+ s+='<rect x="'+ux+'" y="72" width="'+(640-ux)+'" height="8" rx="3" fill="#f4a748"/><text x="'+(ux-6)+'" y="80" font-size="10" text-anchor="end" fill="#f4a748">learns in step 2 →</text></svg>';
+ return s+'<p class="cap">Each bar width = number of weights. Stem + stage 0 are tiny (0.24M); stage 3 is 15.5M. The orange strip shows what learns with the 25% unlock (head included).</p>';}
+
+/* ===== small chart helpers ===== */
+function dots(rows,o){o=o||{};const W=780,L=200,R=210,lo=o.lo,hi=o.hi,x=v=>L+(v-lo)*(W-L-R)/(hi-lo),rh=34,Ht=rows.length*rh+44;
+ let s='<svg viewBox="0 0 '+W+' '+Ht+'" style="width:100%">';
+ (o.refs||[]).forEach(r=>{s+='<line x1="'+x(r[0])+'" x2="'+x(r[0])+'" y1="14" y2="'+(Ht-30)+'" stroke="'+r[2]+'" stroke-dasharray="4 4"/><text x="'+x(r[0])+'" y="11" fill="'+r[2]+'" font-size="10" text-anchor="middle">'+r[1]+'</text>';});
+ rows.forEach((r,i)=>{const y=30+i*rh;s+='<text x="'+(L-10)+'" y="'+(y+4)+'" fill="'+(r[3]?"#f4a748":"#97a3bd")+'" font-size="11" text-anchor="end"'+(r[3]?' font-weight="700"':'')+'>'+r[0]+'</text><line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#1e2a44"/>';
+  r[1].forEach((v,j)=>{const dup=r[1].slice(0,j).filter(q=>q===v).length;s+='<circle cx="'+x(v)+'" cy="'+(y-dup*6)+'" r="6" fill="'+r[2]+'" stroke="#060a13"/>';});
+  const mn=r[1].reduce((a,b)=>a+b,0)/r[1].length;s+='<text x="'+(W-R+14)+'" y="'+(y+4)+'" fill="#e9eef8" font-size="11">'+r[1].join(" · ")+(r[1].length>1&&!r[4]?'  (mean '+mn.toFixed(1)+')':'')+'</text>';});
+ for(let v=Math.ceil(lo/5)*5;v<=hi;v+=o.step||5)s+='<text x="'+x(v)+'" y="'+(Ht-14)+'" fill="#5f6c88" font-size="10" text-anchor="middle">'+v+'</text>';
+ s+='<text x="'+((L+W-R)/2)+'" y="'+(Ht-1)+'" fill="#5f6c88" font-size="10" text-anchor="middle">'+(o.unit||"pictures correct out of 744 (validation)")+'</text></svg>';return s;}
+const C={b:"#f4a748",g:"#5dd39e",r:"#f07878",y:"#f2c14e",s:"#4ea3f2",p:"#c792ea",d:"#5f6c88"};
+
+/* ===== page: 3D MODEL ===== */
+function page3D(el){
+ el.innerHTML='<div class="grid grid3" style="margin-top:16px">'+
+ '<section class="card"><div class="cardh"><h3>Your final hybrid, in 3D</h3><span class="pill g">real layer list</span></div><div id="m3big"></div>'+
+ '<div class="btns" style="margin-top:10px"><button class="btn on" id="m3play">▶ follow one picture</button><button class="btn" data-v="home">reset view</button><button class="btn" data-v="side">side</button><button class="btn" data-v="top">top</button><button class="btn" data-v="body">ConvNeXt body</button><button class="btn" data-v="head">your head</button></div>'+
+ '<div class="btns" style="margin-top:8px"><span class="cnt" style="font-family:var(--mono);font-size:.74rem;color:var(--muted)">locking:</span>'+
+ ["s1","u10","u25","u50"].map(m=>'<button class="btn m3mode'+(M3.mode===m?" on":"")+'" data-m="'+m+'">'+(m==="s1"?"step 1 (all locked)":m==="u10"?"step 2 · 10%":m==="u25"?"step 2 · 25% ✓":"step 2 · 50%")+'</button>').join("")+'</div>'+
+ '<div id="m3sum" style="margin-top:10px"></div></section>'+
+ '<section style="display:grid;gap:14px;min-width:0"><div class="card" id="m3info"></div>'+
+ '<div class="card"><div class="cardh"><h3>How to read the 3D</h3></div><div class="say">'+
+ '<p>The picture travels <b>left to right</b>. Each box is the data after one block.</p>'+
+ '<p><b>Box height and width</b> = the grid size (224 → 56 → 28 → 14 → 7). <b>Box thickness</b> = how many channels (3 → 96 → 192 → 384 → 768). So the picture gets <b>smaller but deeper</b>.</p>'+
+ '<p>After ConvNeXt, the 7 × 7 grid becomes a <b>column of 49 patches</b>. The coloured arcs are attention links (drawn examples). Then one bar of 768, dropout (dark pieces), and 4 probability bars.</p>'+
+ '<p class="tip">Blue = locked (does not change). Orange = learns. A box that is half blue, half orange is a block where the 99-layer line cuts through the middle (stage 2, block 7).</p></div></div></section></div>'+
+ '<div class="card" style="margin-top:16px"><div class="cardh"><h3>Where the 27.8 million ConvNeXt weights live</h3><span class="pill g">real</span></div>'+paramMap(99)+'</div>';
+ mount3D(document.getElementById("m3big"),{h:Math.min(560,Math.max(380,window.innerHeight*.62)),mode:M3.mode});
+ m3info();m3sum();
+ el.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{M3.focus=null;M3.sel=null;m3paint();m3view(b.dataset.v);});
+ el.querySelectorAll(".m3mode").forEach(b=>b.onclick=()=>m3setMode(b.dataset.m));
+ document.getElementById("m3play").onclick=()=>{M3.focus=null;M3.t0=performance.now();M3.tour=0;m3view("home");};
+}
+
+/* ===== page: JOURNEY ===== */
+function phase(n,title,when,body,chart,verdict,tag){return '<article class="ph"><div class="phn">'+n+'</div><div class="card"><div class="cardh"><h3>'+title+'</h3><span class="pill '+(tag||"g")+'">'+when+'</span></div><div class="say">'+body+'</div>'+(chart||"")+(verdict?'<p class="verdict">'+verdict+'</p>':'')+'</div></article>';}
+function pageJourney(el){
+ const climb='<svg viewBox="0 0 640 230" style="width:100%">'+(()=>{const P=[["hybrid base",714.3],["+ flip",721],["+ lr 1e-4",728.7],["+ lr 5e-4",737.3]],x=i=>70+i*170,y=v=>200-(v-705)*5.4;let s='';
+  [710,720,730,740].forEach(v=>{s+='<line x1="40" x2="620" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#1e2a44"/><text x="34" y="'+(y(v)+4)+'" fill="#5f6c88" font-size="10" text-anchor="end">'+v+'</text>';});
+  s+='<line x1="40" x2="620" y1="'+y(744)+'" y2="'+y(744)+'" stroke="#5dd39e" stroke-dasharray="3 5"/><text x="620" y="'+(y(744)-5)+'" fill="#5dd39e" font-size="10" text-anchor="end">744 = perfect</text>';
+  s+='<polyline fill="none" stroke="#f4a748" stroke-width="3" points="'+P.map((p,i)=>x(i)+","+y(p[1])).join(" ")+'"/>';
+  P.forEach((p,i)=>{s+='<circle cx="'+x(i)+'" cy="'+y(p[1])+'" r="7" fill="#f4a748"/><text x="'+x(i)+'" y="'+(y(p[1])-14)+'" fill="#e9eef8" font-size="12" text-anchor="middle" font-weight="700">'+p[1]+'</text><text x="'+x(i)+'" y="222" fill="#97a3bd" font-size="11" text-anchor="middle">'+p[0]+'</text><text x="'+x(i)+'" y="'+(y(p[1])+24)+'" fill="#f07878" font-size="10" text-anchor="middle">'+(744-p[1]).toFixed(1)+' wrong</text>';});return s;})()+'</svg>';
+ el.innerHTML='<div class="card" style="margin-top:16px"><div class="cardh"><h3>The whole climb in one picture</h3><span class="pill g">real · mean of 3 seeds</span></div>'+climb+
+ '<p class="cap">Mean pictures correct out of 744 validation pictures. Wrong answers went from 29.7 to 6.7 per 744: <b>about 77% fewer mistakes</b>, and the seeds now agree within 2 pictures (base wobbled by 9).</p></div>'+
+ '<div class="tl">'+
+ phase(0,"The data and the rules","30 Oct",
+  '<p>BRISC 2025: 4 classes (glioma, meningioma, no tumour, pituitary). Split: <b>4,211 train</b>, <b>744 validation</b>, <b>1,000 test</b>. Validation has 172 glioma, 197 meningioma, 159 no tumour, 216 pituitary.</p><p>Rule from day one: <b>the test set stays sealed</b> until the very end. Every choice below was made on validation only.</p>',"","Decision: choose on validation, open test once.")+
+ phase(1,"Stage 1: which model?","30 Oct – 7 Nov",
+  '<p>Every model got the same simple recipe (frozen head training, then top 25% unlocked, lr 1e-5, short runs, one seed). Val accuracy after fine-tuning:</p>',
+  dots([["Hybrid (you)",[0.965*100],C.b,1],["ResNet50V2 (you)",[96.0],C.s],["VGG16 (Tala)",[95.6],C.s],["ConvNeXt-Tiny (you)",[94.1],C.s],["EfficientNetV2B0 (Tala)",[91.3],C.d],["MobileNetV3Large (Tala)",[89.8],C.d]],{lo:88,hi:98,step:2,unit:"validation accuracy % (one run each, old recipe)"}),
+  "Decision: the hybrid (ConvNeXt + attention) goes to Stage 2. Honest note: one run each, so hybrid vs ResNet (about 4 pictures) is close to a tie.","a")+
+ phase(2,"Stage 2a: augmentation (your task)","7–8 Nov",
+  '<p>New Stage 2 cells (cache, early stopping, richer logging). First the plain hybrid on 3 seeds, then two augmentations.</p>',
+  dots([["base (no aug)",[720,712,711],C.b],["full augmentation",[705],C.r],["flip left-right only",[722,720,721],C.g,1]],{lo:700,hi:745}),
+  "Decision: flip only. It won every paired seed (+2, +8, +10) and is much steadier. Full augmentation lost 15 pictures.")+
+ phase(3,"Stage 2b: contrast and normalization (Tala\'s task)","8–9 Nov",
+  '<p>Tala tried CLAHE (local contrast) with different settings and z-score normalization, on the plain hybrid (no flip, old lr).</p>',
+  dots([["Tala base",[719],C.b,1],["CLAHE",[712,713,707],C.y],["CLAHE clip 1",[716,719,714],C.y],["CLAHE clip 3",[710,717,715],C.y],["CLAHE grid 6",[718,711,717],C.y],["CLAHE grid 12",[708,706,705],C.r],["z-score",[713,714,709],C.y],["z-score fg2",[722],C.y],["z-score fg10, clip2, clip4",[710,715,715],C.y,0,1]],{lo:700,hi:745}),
+  "Decision: no prep (prep = None). None of the 3-seed means beat her base. Her best single run (z-score fg2, 722) was one seed only. A useful negative result for the paper.","a")+
+ phase(4,"Stage 2c: tuning the learning rate","8–9 Nov",
+  '<p>One change at a time, on the flip recipe. We changed the <b>step 2</b> learning rate (step 1 stayed 1e-3).</p>',
+  dots([["1e-5 (old)",[722,720,721],C.d],["1e-4",[728,728,730],C.y],["3e-4",[729],C.y],["5e-4 ✓",[738,736,738],C.g,1],["1e-3",[732],C.r]],{lo:715,hi:745}),
+  "Decision: 5e-4. Bigger was better up to 5e-4, then 1e-3 dropped to 732: we found the top of the hill. 5e-4 also had the lowest val loss (0.046, 0.041, 0.037) and the smallest gap (under 0.01).")+
+ phase(5,"Stage 2d: how much to unlock","9 Nov",'<p>With lr 5e-4, seed 1: how many of the 133 ConvNeXt layers learn in step 2?</p>',
+  dots([["unlock 10%",[733],C.y],["unlock 25% ✓",[738],C.g,1],["unlock 50%",[729],C.r]],{lo:720,hi:745}),
+  "Decision: keep 25%. Lower on both sides. With 50% the gap doubled (0.017): more open weights, more memorizing.")+
+ phase(6,"Stage 2e: dropout","10 Nov",'<p>Dropout 0.3 (as before) against 0.5, same recipe.</p>',
+  dots([["dropout 0.3 ✓",[738,736],C.g,1],["dropout 0.5",[736,728],C.r]],{lo:720,hi:745}),
+  "Decision: keep 0.3. Seed 1 of 0.5 looked nice (lowest val loss, 0.034), but seed 2 fell to 728. Mean 732 vs 737. Never choose from one lucky run.")+
+ phase(7,"Final recipe (frozen)","10 Nov",
+  '<div class="tbl"><table><tbody><tr><td>model</td><td>ConvNeXt-Tiny (ImageNet) + MultiHeadAttention (4 heads, key_dim 64) + Add/LayerNorm + GAP + Dropout 0.3 + Dense 4</td></tr><tr><td>prep</td><td>none (ConvNeXt normalizes inside)</td></tr><tr><td>augmentation</td><td>random left-right flip, train only</td></tr><tr><td>step 1</td><td>body locked, Adam 1e-3, up to 10 epochs</td></tr><tr><td>step 2</td><td>top 25% unlocked (99 locked / 34 open), Adam 5e-4, up to 30 epochs</td></tr><tr><td>referee</td><td>EarlyStopping(val_loss, patience 5, restore best)</td></tr><tr><td>validation</td><td><b>738 · 736 · 738</b> of 744 (mean 737.3, about 99.1%)</td></tr></tbody></table></div>',
+  "","Next: two checks, then the test set once.","a")+
+ phase(8,"Checks A and B: is the hybrid really better?","11–12 Nov",
+  '<p>Plain ConvNeXt (no attention) and ResNet50V2 were trained with the <b>same final recipe</b>, 3 seeds each.</p>',
+  dots([["hybrid",[738,736,738],C.s],["plain ConvNeXt ✓",[737,737,734],C.g,1],["ResNet50V2",[738,738,734],C.y]],{lo:725,hi:745}),
+  "Decision: all three tie (McNemar p ≥ 0.29). Rule fixed before: tie → simpler model. Final model = plain ConvNeXt-Tiny. The hybrid stays in the report as the attention ablation. Main finding: the recipe mattered, not the architecture.")+
+ phase(9,"Leak check: are test pictures copies of training pictures?","12–13 Nov",
+  '<p>Fingerprint (256-bit dHash) of every picture; distance = number of differing bits. Test vs train compared with val vs train (val is our random cut, so it shows "normal").</p><p>Within 20 bits: <b>12.4% of test</b> vs 2.8% of val, about <b>90–96 extra near-copies</b> in test, one third of the test meningiomas. BDNeuro: 2,813 files are exact copies of BRISC; only 2,498 of 5,941 are new.</p>',"",
+  "Decision (before the test): report BRISC twice (all 1,000 and the 865 duplicate-free pictures) and use only the 2,498 new BDNeuro pictures as the external test.","a")+
+ phase(10,"Final test, opened once","13 Nov",
+  '<div class="tbl"><table><thead><tr><th>model (mean of 3 seeds)</th><th>BRISC 1,000</th><th>duplicate-free 865</th><th>BDNeuro new 2,498</th></tr></thead><tbody><tr class="win"><td>plain ConvNeXt (final)</td><td class="num">98.6%</td><td class="num">98.3%</td><td class="num"><b>80.7%</b></td></tr><tr><td>ResNet50V2</td><td class="num">98.6%</td><td class="num">98.5%</td><td class="num">77.4%</td></tr></tbody></table></div>',"",
+  "Meaning: the copies did not inflate our BRISC score (−0.2 points). On a new hospital the score drops by about 18 points, and pituitary recall falls to about 0.53–0.66. That drop is the core of the gap experiments (Stage 4).")+
+ '</div>';
+}
+
+/* ===== page: RESULTS (how to read every number) ===== */
+const ROWEX={experiment:"flip_lr1e-3",who:"shahd",seed:1,epochs_run:17,best_epoch:12,minutes:12.0,val_loss:.0546,val_acc:.9839,macro_f1:.9845,rec_glioma:.9709,rec_meningioma:.9695,rec_no_tumor:1.0,rec_pituitary:.9954,train_acc:.9919,gap:.0081};
+const ROWSAY={
+ experiment:"The name you typed in the RUN cell. Only a label, so we can find the row and the saved files later.",
+ who:"Whose notebook made it. Decides which results file gets the row.",
+ seed:"The random start. Same seed = same starting weights, same shuffle, same flips. We repeat with seeds 1, 2, 3 to see if a result is real or luck.",
+ epochs_run:"How many epochs really ran (step 1 + step 2). Here 17, because the referee (EarlyStopping) stopped it.",
+ best_epoch:"Which epoch had the lowest val loss. The saved model is from this epoch, not the last one. 12 + 5 patience = 17 epochs run.",
+ minutes:"Training time. Useful for the paper and for your GPU budget.",
+ val_loss:"The average cross-entropy on the 744 validation pictures: average of −log(probability given to the right answer). Lower = more confident AND correct. 0.0546 means the right class gets about 95% probability on average (e^−0.0546 ≈ 0.947).",
+ val_acc:"Share of the 744 validation pictures that were right. 0.9839 × 744 = 732 right, 12 wrong.",
+ macro_f1:"F1 for each class (balance of precision and recall), then the plain average of the 4. Every class counts the same, even the small ones. Our main judge.",
+ rec_glioma:"Recall for glioma: of the 172 real glioma pictures, how many did the model find? 0.9709 × 172 = 167 found, 5 missed. Glioma is the hardest class.",
+ rec_meningioma:"Of the 197 meningioma pictures, 0.9695 × 197 = 191 found, 6 missed.",
+ rec_no_tumor:"Of the 159 no-tumour pictures, all 159 found (1.0).",
+ rec_pituitary:"Of the 216 pituitary pictures, 0.9954 × 216 = 215 found, 1 missed.",
+ train_acc:"Accuracy on the 4,211 training pictures, scored plainly (no flip, no dropout). The honest train score.",
+ gap:"train_acc − val_acc. How much better the model does on pictures it practised on. Big gap = memorizing (overfitting). 0.0081 is very small; the plain base had 0.04."};
+function pageResults(el){
+ const keys=Object.keys(ROWEX);
+ el.innerHTML='<div class="grid" style="margin-top:16px">'+
+ '<section class="card"><div class="cardh"><h3>Read a result row, word by word</h3><span class="pill g">your real row</span></div>'+
+ '<p class="cap" style="margin-bottom:8px">This is the row you sent me for lr 1e-3. Tap any part.</p><div class="rowex" id="rowex">{'+keys.map(k=>'<button class="rk" data-k="'+k+'">\''+k+'\': '+(typeof ROWEX[k]==="string"?"\'"+ROWEX[k]+"\'":ROWEX[k])+'</button>').join(", ")+'}</div>'+
+ '<div class="say" id="rowsay" style="margin-top:12px"></div></section>'+
+ '<section style="display:grid;gap:14px;min-width:0"><div class="card"><div class="cardh"><h3>Your final recipe, 3 seeds</h3><span class="pill g">real</span></div>'+
+ '<div class="tbl"><table><thead><tr><th></th><th>seed 1</th><th>seed 2</th><th>seed 3</th><th>mean</th></tr></thead><tbody>'+
+ '<tr><td>correct / 744</td><td class="num"><b>738</b></td><td class="num"><b>736</b></td><td class="num"><b>738</b></td><td class="num"><b>737.3</b></td></tr>'+
+ '<tr><td>val accuracy</td><td class="num">0.9919</td><td class="num">0.9892</td><td class="num">0.9919</td><td class="num">0.991</td></tr>'+
+ '<tr><td>val loss</td><td class="num">0.046</td><td class="num">0.041</td><td class="num">0.037</td><td class="num">0.041</td></tr>'+
+ '<tr><td>glioma found / 172</td><td class="num">169</td><td class="num">166</td><td class="num">170</td><td class="num">168.3</td></tr>'+
+ '<tr><td>gap</td><td class="num" colspan="3">between 0.007 and 0.010</td><td class="num">≈ 0.008</td></tr></tbody></table></div>'+
+ '<p class="cap">About 6 wrong pictures out of 744 per run. Before tuning (plain hybrid) it was about 30.</p></div>'+
+ '<div class="card"><div class="cardh"><h3>The hardest class got the biggest help</h3><span class="pill g">real · glioma found / 172</span></div>'+
+ dots([["base (s1, s2, s3)",[159,160,158],C.b],["flip",[163,161,160],C.y],["flip + lr 5e-4",[169,166,170],C.g,1]],{lo:150,hi:172,unit:"glioma pictures found out of 172"})+
+ '</div></section></div>'+
+ '<div class="grid">'+
+ '<section class="card"><div class="cardh"><h3>Is it real, or luck?</h3></div><div class="say">'+
+ '<p>The same recipe with different seeds gives different scores. The plain base went 720, 712, 711 (9 apart). So a difference of 2–3 pictures between two single runs means <b>nothing</b>.</p>'+
+ '<p>That is why every winner was checked on 3 seeds and judged by the <b>mean</b>, and why we compare <b>paired</b> seeds (seed 1 vs seed 1, and so on).</p>'+
+ '<p>The final recipe beat the base on every paired seed: 738 vs 720, 736 vs 712, 738 vs 711. That is a difference of 18–27 pictures, far bigger than the wobble.</p>'+
+ '<p class="tip">For the paper: we saved every run\'s 744 × 4 probabilities (preds/*.npy). A McNemar test on them gives a p-value: the formal "is it luck?" answer.</p></div></section>'+
+ '<section class="card"><div class="cardh"><h3>Why 99% on validation is a bit optimistic</h3></div><div class="say">'+
+ '<p>We looked at the validation score about 30 times to choose: model, augmentation, learning rate, unlock, dropout. Each time we kept the best. A little of that "best" is luck that fits these 744 pictures.</p>'+
+ '<p>So the honest number is the <b>test set</b> (1,000 pictures, never seen). Expect it to be similar or a little lower. That is normal, and saying it in the demo shows you understand evaluation.</p>'+
+ '<p>Published BRISC baseline: ResNet50 98.20% (BRISC paper, arXiv 2506.14318 v5). That number is on <b>their test set</b>, so compare with it only after you open yours.</p></div></section></div>';
+ const say=k=>{el.querySelectorAll(".rk").forEach(b=>b.classList.toggle("on",b.dataset.k===k));document.getElementById("rowsay").innerHTML='<div class="l">\''+k+'\': '+ROWEX[k]+'</div><p>'+ROWSAY[k]+'</p>';};
+ el.querySelectorAll(".rk").forEach(b=>b.onclick=()=>say(b.dataset.k));say("val_loss");
+}
+
+/* ===== page: DEMO PREP ===== */
+const QA=[
+ ["Explain your model in one sentence.","ConvNeXt-Tiny, pretrained on ImageNet photos, turns the MRI into a 7 × 7 grid of 768 features; we average the 49 spots and a Dense layer gives 4 probabilities. Trained in two steps (head first, then the top 25% of the body with lr 5e-4), with left-right flips."],
+ ["Why is your final model not the hybrid?","On the final recipe the hybrid (737.3), plain ConvNeXt (736.0) and ResNet50V2 (736.7) tie; McNemar p ≥ 0.29. We fixed the rule before the check: a tie goes to the simpler model. The hybrid stays in the report as an ablation: attention adds 787,968 weights and no measurable gain."],
+ ["What is your final test result?","Plain ConvNeXt, mean of 3 seeds: 98.6% on the 1,000 BRISC test pictures, 98.3% on the 865 duplicate-free ones, 80.7% on 2,498 new BDNeuro pictures. Macro F1 98.7 / 98.4 / 76.9."],
+ ["How did you find the near-duplicates?","A 256-bit difference hash per picture (grey, shrink to 17 × 16, compare each pixel with its right neighbour), then the Hamming distance to every training picture. We compared test with our own validation, which is a random cut of train: within 20 bits 12.4% of test vs 2.8% of val, so about 90–96 test pictures are near-copies."],
+ ["Why report accuracy AND per-class recall?","Accuracy is one number over all pictures, so a big class can hide a weak one. Per-class recall shows where it fails: on BDNeuro, pituitary recall is only about 0.53–0.66 although accuracy is 80.7%. Macro F1 gives every class the same weight."],
+ ["Why does the score drop on BDNeuro?","Different hospital, scanners and slice selection (a domain shift). Our BRISC score is real (the duplicate-free subset barely changed it), but it does not carry over to new data. Which shift matters most is what the gap experiments test."],
+ ["Why add attention to a CNN?","A convolution sees a spot and its neighbours. Attention lets every one of the 49 spots compare itself with all the others at once, so far-apart parts of the picture can inform each other. The doctor\'s advice was \"use a CNN as baseline but add something extra\". In Stage 1 the hybrid got 0.965 against 0.941 for ConvNeXt alone (one run each, old recipe)."],
+ ["Why train in two steps (frozen, then unlocked)?","The new head starts with random weights, so its first gradients are big and wrong. If the body were open, those gradients would damage what ConvNeXt learned on ImageNet. So step 1 trains only the head (lr 1e-3). Step 2 opens the top 25% and fine-tunes."],
+ ["Why unlock 25%, not everything?","Low layers know edges and textures, which are useful for any picture; top layers are task-specific. We measured it: 10% → 733, 25% → 738, 50% → 729 (seed 1). And 25% of the layers is already 62% of the weights (17.3 M), because stage 3 is huge."],
+ ["Why compile again after changing trainable?","Keras fixes which weights get updated when you compile. If you change trainable and don\'t compile again, the change does not take effect."],
+ ["How did you choose the learning rate?","A screen on seed 1: 1e-5 → 722, 1e-4 → 728, 3e-4 → 729, 5e-4 → 738, 1e-3 → 732. Then 5e-4 was confirmed on 3 seeds (738, 736, 738). Too small learns too slowly in the epoch budget, too big overshoots."],
+ ["Isn\'t 5e-4 too big for fine-tuning?","The usual advice is small, to protect pretrained weights. We didn\'t follow a rule, we measured: 5e-4 had higher accuracy, lower val loss AND a smaller gap, and early stopping protects us. Our guess why: MRIs look very different from ImageNet photos, so the top layers need to move further. (This is a guess, not proven.)"],
+ ["Why did full augmentation make it worse?","705 vs 720. Our guess: BRISC slices are already centred and upright, so rotations, shifts and zoom make pictures (with black corners) that never appear in real scans. A left-right flip is realistic, because the brain is roughly left-right symmetric and the label doesn\'t change. (Guess; a test could check it.)"],
+ ["Why did CLAHE and z-score not help?","Tala\'s 3-seed means were all at or below her base (719). Our guess: ConvNeXt already normalizes inside the model (we checked the Keras source), and it was pretrained on photos with natural contrast, so changing contrast moves the pictures away from what it knows. It is a useful negative result."],
+ ["What does EarlyStopping do?","After every epoch it checks val_loss. If 5 epochs pass with no improvement it stops, and restore_best_weights=True puts back the weights of the best epoch. So the model we keep is the best one, not the last one."],
+ ["Why seeds? Why three?","The same recipe gives different scores from different random starts (base: 720, 712, 711). One run can be luck, so we judge by the mean of 3 seeds and compare paired seeds. Three is the minimum our GPU budget allows."],
+ ["What is macro F1, and why not only accuracy?","F1 per class (the balance of precision and recall), then the plain average over the 4 classes. A small class counts as much as a big one, so a model can\'t hide a weak class behind a strong one."],
+ ["What is the gap and what does it tell you?","train accuracy minus val accuracy. A big gap means memorizing. Plain base: about 0.040. Final: about 0.008. Our tuning made the model generalize better, not just score higher."],
+ ["Why was the test set opened only once?","Because we used validation about 30 times to choose. That makes the val score slightly optimistic. The test pictures, opened once after every choice was fixed, give the honest number."],
+ ["The BRISC paper has ResNet50 at 98.2%. Did you beat it?","On the same official test set our ConvNeXt has 98.6% (mean of 3 seeds), so similar or slightly higher, not a clear win. More important: we also show 98.3% without near-copies and 80.7% on a new hospital, which the paper does not report."],
+ ["What does 49 × 768 mean?","ConvNeXt gives a 7 × 7 grid; 7 × 7 = 49 spots. Each spot covers about a 32 × 32 pixel area of the 224 picture and is described by 768 numbers. A patch is not a batch: a batch is 32 pictures."],
+ ["How many weights does your model have?","Total 28,612,708. ConvNeXt-Tiny 27,820,128. Your head 792,580 (attention 787,968, LayerNorm 1,536, Dense 3,076). Trainable: 792,580 in step 1, 18,057,220 in step 2."],
+ ["Dropout 0.5 had the lowest loss. Why not use it?","Only on seed 1. On seed 2 it fell to 728 against 736. Mean 732 vs 737. We don\'t choose from one lucky run."],
+ ["What is your original contribution (the gap)?","Be honest: it is not final yet. Candidates we discussed: rotation-robustness testing, a hide-the-tumour test with BRISC masks (is the model looking at the tumour?), cross-plane testing (train on two planes, test on the third), and a new hospital (BDNeuro-MRI). We decide with Tala and test the tuned model."],
+ ["Softmax and sparse categorical cross-entropy?","Softmax turns 4 scores into 4 probabilities that add up to 1. Cross-entropy = −log(probability of the true class), so a confident right answer costs almost 0 and a confident wrong answer costs a lot. \"Sparse\" means the labels are plain numbers 0–3, not one-hot lists."]];
+function pageDemo(el){
+ el.innerHTML='<div class="grid" style="margin-top:16px">'+
+ '<section class="card"><div class="cardh"><h3>What exactly did we improve?</h3><span class="pill g">real</span></div><div class="say">'+
+ '<p>Same model, same data. Only the <b>training recipe</b> changed, one thing at a time, each checked on seeds:</p>'+
+ '<div class="tbl"><table><thead><tr><th>change</th><th>mean correct</th><th>wrong / 744</th><th>gap</th></tr></thead><tbody>'+
+ '<tr><td>plain hybrid</td><td class="num">714.3</td><td class="num">29.7</td><td class="num">0.040</td></tr>'+
+ '<tr><td>+ left-right flip</td><td class="num">721.0</td><td class="num">23.0</td><td class="num">0.031</td></tr>'+
+ '<tr><td>+ step 2 lr 1e-4</td><td class="num">728.7</td><td class="num">15.3</td><td class="num">≈ 0.020</td></tr>'+
+ '<tr class="win"><td>+ step 2 lr 5e-4 (final)</td><td class="num"><b>737.3</b></td><td class="num"><b>6.7</b></td><td class="num">≈ 0.008</td></tr></tbody></table></div>'+
+ '<p>Things that we tested and <b>rejected</b> (also results!): full augmentation, CLAHE, z-score, lr 1e-3, unlock 10% / 50%, dropout 0.5.</p>'+
+ '<p class="tip">Master-level way to say it: "The gain came from the optimization recipe, not from a bigger model: errors fell by 77% and the variance across seeds fell from 9 to 2 pictures, while the train–val gap shrank five times."</p></div></section>'+
+ '<section class="card"><div class="cardh"><h3>Honest gaps in our own work (say them before he does)</h3><span class="pill a">to do</span></div><div class="say">'+
+ '<p class="tip">Update 13 Nov: gaps 1–4 are now closed (final test opened once, plain ConvNeXt and ResNet on the final recipe, McNemar done, BDNeuro external test done). Still open: 5, 6, 7.</p><p><b>1. Chosen on validation.</b> Slightly optimistic. Fix: open the test set once, at the end.</p>'+
+ '<p><b>2. Hybrid vs plain ConvNeXt</b> was compared only in Stage 1 (old recipe, one run). Fix: run plain ConvNeXt-Tiny with the final recipe, 3 seeds. Then you can say whether the attention block really helps. A doctor\'s favourite question.</p>'+
+ '<p><b>3. No significance test yet.</b> Fix: McNemar on the saved predictions.</p>'+
+ '<p><b>4. One dataset.</b> The project slides ("Gold Data") ask for external checks. Fix: BDNeuro-MRI or another hospital.</p>'+
+ '<p><b>5. No explainability yet.</b> Project 1 asks for it. Fix: Grad-CAM, compared with the BRISC tumour masks.</p>'+
+ '<p><b>6. Cross-plane robustness not tested.</b> Project 1 asks for it, and splits.csv has plane_label.</p>'+
+ '<p><b>7. Batch size not tuned</b> (32 fixed); the rules page names learning rate and batch size. Unlock and dropout were checked on 1–2 seeds (they lost clearly).</p></div></section></div>'+
+ '<div class="card" style="margin-top:16px"><div class="cardh"><h3>Doctor questions: try to answer, then tap to check</h3><span class="pill b">'+QA.length+' cards</span></div>'+
+ '<div class="btns" style="margin-bottom:10px"><button class="btn" id="qaAll">show all answers</button><button class="btn" id="qaHide">hide all</button><button class="btn" id="qaRand">random question</button></div><div class="qa" id="qa">'+
+ QA.map((q,i)=>'<button class="qc" data-i="'+i+'"><span class="qn">Q'+(i+1)+'</span><b>'+q[0]+'</b><span class="qa-a">'+q[1]+'</span></button>').join("")+'</div></div>';
+ const cards=[...el.querySelectorAll(".qc")];cards.forEach(c=>c.onclick=()=>c.classList.toggle("open"));
+ document.getElementById("qaAll").onclick=()=>cards.forEach(c=>c.classList.add("open"));
+ document.getElementById("qaHide").onclick=()=>cards.forEach(c=>c.classList.remove("open"));
+ document.getElementById("qaRand").onclick=()=>{cards.forEach(c=>c.classList.remove("open","pick"));const c=cards[Math.floor(Math.random()*cards.length)];c.classList.add("pick");c.scrollIntoView({block:"center",behavior:"smooth"});};
+}
+const EXTRA=[{tab:"10 3D (hybrid)",render:page3D},{tab:"11 JOURNEY",render:pageJourney},{tab:"12 RESULTS",render:pageResults},{tab:"13 DEMO PREP",render:pageDemo}];
+
+S.lr=(a,el)=>{
+ if(a!=="B"){H(el,'<div class="row"><span class="box sky">step 1: lr 1e-3 = 0.001</span><span class="box lit">step 2: lr 5e-4 = 0.0005 (tuned)</span></div><p class="cap">Learning rate = how big each update step is (W ← W − lr · dW, the same rule as in lecture). Step 1 trains only the new head, which starts random, so it can take big steps.</p>');return;}
+ H(el,'<div class="row"><span class="box sky">step 1: 1e-3</span><span class="box lit">step 2: ft_lr = 5e-4</span></div>'+
+  dots([["1e-5 (old)",[722,720,721],C.d],["1e-4",[728,728,730],C.y],["3e-4",[729],C.y],["5e-4 ✓",[738,736,738],C.g,1],["1e-3",[732],C.r]],{lo:715,hi:745})+
+  '<p class="cap"><span class="pill g">real</span> Your learning-rate hill. W ← W − lr · dW: too small (1e-5) and the open layers barely move before early stopping ends the run; too big (1e-3) and the steps overshoot. 5e-4 is the top, confirmed on 3 seeds.</p>');};
+S.freeze=(a,el)=>S.m3({f:"body",m:a===0?"s1":"u25"},el);
+
+
+/* ===== v5 scenes: final model, leak check, final test ===== */
+S.plain=(a,el)=>{
+ const L=[["Input","224×224×3","one picture",0],["ConvNeXtTiny body","7×7×768","133 layers, 27.8 M weights",0],["Reshape + attention + Add/LayerNorm","—","REMOVED (the hybrid had these)",1],["GlobalAveragePooling2D","768","average the 7 × 7 = 49 spots",0],["Dropout 0.3","768","switch off 30% while training",0],["Dense 4 + softmax","4","4 probabilities",0]];
+ const lit=Array.isArray(a)?a:[a];
+ H(el,'<div class="layers">'+L.map((l,i)=>'<div class="lay'+(lit.includes(i)?" lit":"")+'" style="'+(l[3]?"opacity:.45;text-decoration:line-through":"")+'"><b>'+l[0]+'</b><span style="color:var(--muted)">'+l[2]+'</span><span class="sh">'+l[1]+'</span></div>').join("")+'</div>'+
+ '<p class="cap"><span class="pill g">real</span> Same body, same training recipe as the hybrid. The only difference: no attention block (787,968 fewer weights). Validation, 3 seeds: plain 737 / 737 / 734 (mean 736.0) vs hybrid 738 / 736 / 738 (mean 737.3) = a tie (McNemar p = 1.0, 1.0, 0.29).</p>');};
+S.checkA=(a,el)=>{
+ H(el,dots([["hybrid (attention)",[738,736,738],C.s],["plain ConvNeXt ✓",[737,737,734],C.g,1],["ResNet50V2, same recipe",[738,738,734],C.y]],{lo:725,hi:745})+
+ '<p class="cap"><span class="pill g">real</span> All three tie on the final recipe. The rule written before the check: "higher mean wins; a tie goes to the simpler model". So the final model is plain ConvNeXt. Main finding: <b>the recipe mattered, not the architecture</b> (on the old recipe ResNet had only 713).</p>');};
+function shrinkBits(){const c=document.createElement("canvas");c.width=17;c.height=16;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(base,0,0,17,16);
+ const d=x.getImageData(0,0,17,16).data,g=[];for(let r=0;r<16;r++){g.push([]);for(let q=0;q<17;q++)g[r].push(d[(r*17+q)*4]);}return {c:c,g:g};}
+S.dhash=(a,el)=>{
+ const sb=shrinkBits(),g=sb.g;
+ let grid='<div style="display:grid;grid-template-columns:repeat(16,1fr);gap:1px;font-family:var(--mono);font-size:.6rem;max-width:340px">';
+ for(let r=0;r<16;r++)for(let q=0;q<16;q++){const b=g[r][q]>g[r][q+1]?1:0;grid+='<span style="text-align:center;border-radius:2px;padding:1px 0;background:'+(b?"var(--amber-soft)":"#16223a")+';color:'+(b?"var(--amber)":"var(--dim)")+'">'+b+'</span>';}
+ grid+='</div>';
+ H(el,'<div class="row" style="align-items:flex-start"><div class="th" id="dh0"></div><span class="ar">→ grey, shrink →</span><div class="th" id="dh1"></div>'+(a>=1?'<span class="ar">→ compare each pixel with its right neighbour →</span>':'')+'</div>'+(a>=1?grid:'')+
+ '<p class="cap">'+(a>=1?'The fingerprint: 16 rows × 16 bits = <b>256 bits</b>. 1 = "this pixel is brighter than the one on its right" (an edge). The black background gives 0s in every picture, so the information is in the 1s: where the skull and tumour edges are.':'Step 1 makes the picture grey and shrinks it to 17 wide × 16 tall. All small details disappear; only the rough shape stays. Drawn example.')+'</p>');
+ const t0=el.querySelector("#dh0"),t1=el.querySelector("#dh1");const cv=document.createElement("canvas");cv.width=240;cv.height=240;drawSlice(cv,{});t0.appendChild(cv);const s0=document.createElement("span");s0.textContent="224 × 224";t0.appendChild(s0);
+ const big=document.createElement("canvas");big.width=170;big.height=160;const bx=big.getContext("2d");bx.imageSmoothingEnabled=false;bx.filter="grayscale(1)";bx.drawImage(sb.c,0,0,170,160);big.style.cssText="width:72px;height:68px;border-radius:8px;image-rendering:pixelated";t1.appendChild(big);const s1=document.createElement("span");s1.textContent="17 × 16";t1.appendChild(s1);};
+S.ham=(a,el)=>{
+ const A=[1,0,1,1,0,0,1,0],B=[1,0,1,0,0,0,1,1];const cell=(v,d)=>'<span class="box'+(d?" bad":"")+'" style="padding:6px 9px">'+v+'</span>';
+ H(el,'<div class="row"><b class="mono" style="width:120px">test picture</b>'+A.map((v,i)=>cell(v,A[i]!==B[i])).join("")+'</div><div class="row"><b class="mono" style="width:120px">train picture</b>'+B.map((v,i)=>cell(v,A[i]!==B[i])).join("")+'</div>'+
+ '<div class="big" style="color:var(--amber)">distance = 2</div><p class="cap">Toy example with 8 bits (really 256). <b>Hamming distance</b> = how many positions differ. 0 = same fingerprint. ≤ 20 of 256 = almost the same picture. The code counts all 1,000 × 4,955 pairs at once with one matrix multiplication: differences = sum(a) + sum(b) − 2 · (a · b).</p>');};
+S.leak=(a,el)=>{
+ const R=[[5,.087,.003],[10,.088,.004],[15,.094,.005],[20,.124,.028],[25,.189,.093],[30,.292,.173],[40,.529,.411],[60,.839,.798]];
+ H(el,'<div class="tbl"><table><thead><tr><th>within X bits</th><th>test</th><th>val</th><th>extra test pictures</th></tr></thead><tbody>'+R.map(r=>'<tr'+(r[0]===20?' class="win"':'')+'><td class="num">≤ '+r[0]+'</td><td class="num">'+(r[1]*100).toFixed(1)+'%</td><td class="num">'+(r[2]*100).toFixed(1)+'%</td><td class="num"><b>'+Math.round((r[1]-r[2])*1000)+'</b></td></tr>').join("")+'</tbody></table></div>'+
+ '<p class="cap"><span class="pill g">real</span> Both compared with the same train pictures. Validation was cut from train <b>randomly by us</b>, so it shows what "normal" closeness looks like. Within 10 bits: 8.8% of test vs 0.4% of val. The extra copies in test grow until 20 bits, then stop growing: <b>about 90–96 test pictures are near-copies of training pictures</b>. That is the leak, and it is in the BRISC test set, not in our validation.</p>');};
+S.cut=(a,el)=>{
+ const R=[["glioma",7,254],["meningioma",102,306],["no_tumor",0,140],["pituitary",26,300]];
+ H(el,'<div class="tbl"><table><thead><tr><th>class</th><th>removed (≤ 20 bits)</th><th>kept</th></tr></thead><tbody>'+R.map(r=>'<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+(r[2]-r[1])+' / '+r[2]+'</td></tr>').join("")+'<tr><td><b>total</b></td><td class="num"><b>135</b></td><td class="num"><b>865 / 1000</b></td></tr></tbody></table></div>'+
+ '<p class="cap"><span class="pill g">real</span> Fixed on 13 Nov <b>before</b> any model saw the test. One third of the test meningiomas are copies of training pictures. The class mix changes a little, which is fine because we also report per-class recall and macro F1.</p>');};
+S.bd=(a,el)=>{
+ const R=[["glioma",1170,2191],["meningioma",288,1478],["no_tumor",737,787],["pituitary",303,1485]];
+ H(el,'<div class="row"><span class="box bad">2,813 BDNeuro files are byte-for-byte copies of BRISC files</span><span class="box bad">58% within 20 bits</span></div><div class="tbl"><table><thead><tr><th>class</th><th>truly new</th><th>total</th></tr></thead><tbody>'+R.map(r=>'<tr><td>'+r[0]+'</td><td class="num"><b>'+r[1]+'</b></td><td class="num">'+r[2]+'</td></tr>').join("")+'<tr><td><b>total</b></td><td class="num"><b>2,498</b></td><td class="num">5,941</td></tr></tbody></table></div>'+
+ '<p class="cap"><span class="pill g">real</span> The "new hospital" dataset is more than half BRISC pictures. Only the 2,498 pictures more than 20 bits from every BRISC picture are used as the external test. A paper that used BDNeuro as external (arXiv 2611.11793) may have tested on copies; check their method before claiming it.</p>');};
+const FT=[["ConvNeXt (final)","98.57 ± 0.55","98.34 ± 0.64","80.73 ± 2.49",1],["ResNet50V2","98.63 ± 0.40","98.46 ± 0.48","77.41 ± 2.83",0]];
+S.final=(a,el)=>{
+ H(el,'<div class="tbl"><table><thead><tr><th>model</th><th>BRISC all 1,000</th><th>BRISC duplicate-free 865</th><th>BDNeuro new 2,498</th></tr></thead><tbody>'+FT.map(r=>'<tr'+(r[4]?' class="win"':'')+'><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+r[2]+'</td><td class="num"><b>'+r[3]+'</b></td></tr>').join("")+'</tbody></table></div>'+
+ '<div class="row"><span class="box good">copies removed: only −0.2 points → our BRISC score is honest</span><span class="box bad">new hospital: −18 points → the real weakness</span></div>'+
+ '<p class="cap"><span class="pill g">real</span> Accuracy %, mean ± spread of 3 seeds. Macro F1 (ConvNeXt): 98.66 / 98.36 / 76.90. ROC AUC on BRISC 0.9993–0.9995, on BDNeuro 0.952–0.970.</p>');};
+S.perclass=(a,el)=>{
+ H(el,'<div class="tbl"><table><thead><tr><th>class</th><th>BRISC recall</th><th>BDNeuro recall</th></tr></thead><tbody>'+
+ '<tr><td>glioma</td><td class="num">0.961</td><td class="num">0.757</td></tr><tr><td>meningioma</td><td class="num">0.977</td><td class="num">0.806</td></tr><tr><td>no_tumor</td><td class="num">1.000</td><td class="num">0.908</td></tr><tr><td>pituitary</td><td class="num">0.990</td><td class="num"><b style="color:var(--bad)">0.538</b></td></tr></tbody></table></div>'+
+ '<p class="cap"><span class="pill g">real</span> ConvNeXt seed 1. Accuracy is one number for all pictures; recall per class shows <b>where</b> it fails. On the new hospital, about half the pituitary tumours are called no_tumor. Accuracy alone would hide this.</p>');};
+S.mcn=(a,el)=>{
+ H(el,'<div class="tbl"><table><thead><tr><th>data · seed</th><th>ConvNeXt right, ResNet wrong</th><th>opposite</th><th>p</th></tr></thead><tbody>'+
+ [["BRISC · 1",4,14,".031"],["BRISC · 2",12,8,".50"],["BRISC · 3",7,3,".34"],["BDNeuro · 1",176,238,".003"],["BDNeuro · 2",269,156,"<.001"],["BDNeuro · 3",334,136,"<.001"]].map(r=>'<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+r[2]+'</td><td class="num">'+r[3]+'</td></tr>').join("")+'</tbody></table></div>'+
+ '<p class="cap"><span class="pill g">real</span> McNemar only counts the pictures where the two models disagree. BRISC: a tie overall. BDNeuro: ConvNeXt wins 2 of 3 seeds, ResNet 1. Honest wording: "ConvNeXt is better on average on new data, but it depends on the seed."</p>');};
+S.guard=(a,el)=>{
+ H(el,'<div class="row"><span class="box sky">CONFIRM_OPEN_TEST = False</span><span class="ar">→ assert stops the cell →</span><span class="box bad">test stays sealed</span></div><p class="cap">A safety switch. Until you change it to True, the cell that reads the test set refuses to run. It is a written promise: every choice was fixed before the test was opened, once.</p>');};
+
+/* ===== cells: [code line, simple words, scene, arg] ===== */
+const R=String.raw;
+const CELLS=[
+{id:"1",tab:"1 SETUP",title:"Cell 1 · SETUP",tag:"opens the fridge · instant",rows:[
+[R`# SETUP CELL: connect Drive, unzip the pictures, fix the paths`,`A <b>comment</b>: Python ignores it, it is a label for you. This cell opens the fridge: it gets the pictures and the table ready.`,"none"],
+[R`from google.colab import drive`,`Bring in Colab's tool for opening Google Drive.`,"drive",0],
+[R`drive.mount("/content/drive")`,`<b>Mount</b> Drive: it appears inside Colab as the folder /content/drive, like plugging in a USB stick. Colab asks you for permission the first time.`,"drive",1],
+[R`!unzip -q -o /content/drive/MyDrive/brisc/archive.zip -d /content`,`The <code>!</code> means "run a normal computer command". <b>unzip</b> opens archive.zip (the pictures). <code>-q</code> = quiet, <code>-o</code> = overwrite without asking, <code>-d</code> = where to put them: Colab's own fast disk.`,"drive",2],
+["","","none"],
+[R`import os`,`<code>os</code> lets Python ask the computer about files, for example "does this path exist?".`,"none"],
+[R`import pandas as pd`,`<b>pandas</b> reads tables like splits.csv. <code>pd</code> is just its short name.`,"none"],
+["","","none"],
+[R`splits = pd.read_csv("/content/drive/MyDrive/brisc/splits.csv")`,`Read the table that says, for every picture: its path, tumor_label, plane_label, and which split it belongs to. It is stored in the variable <code>splits</code>.`,"table"],
+[R`old = r"C:\Users\USER\Downloads\Deep Learning\archive"`,`The paths in the table were made on your Windows laptop. This is the start of those old paths. The <code>r</code> before the quote means <b>raw</b>: backslashes are plain letters here.`,"paths"],
+[R`splits["path"] = splits["path"].str.replace(old, "/content", regex=False).str.replace("\\", "/", regex=False)`,`Fix every path in the table. First swap the old Windows start for <code>/content</code>, then turn every backslash into a slash (Colab uses slashes). <code>regex=False</code> = treat the text as plain text.`,"paths"],
+[R`print(splits["path"].map(os.path.exists).mean())`,`Ask for every path: "does the file exist?" (True = 1, False = 0), then take the average. <b>1.0 means every picture was found.</b> It is your safety check.`,"check"]]},
+
+{id:"2",tab:"2 LOADER",title:"Cell 2 · LOADER (v3)",tag:"the waiter · writes recipes",rows:[
+[R`# LOADER CELL (v3): batches with cache + plug-in spots`,`The waiter: it brings pictures to the model in groups. It has two <b>plug-in spots</b> where Tala's and your experiments connect.`,"none"],
+[R`import tensorflow as tf`,`Bring in TensorFlow (the project must use it). <code>tf</code> is its short name.`,"none"],
+["","","none"],
+[R`classes = ["glioma", "meningioma", "no_tumor", "pituitary"]`,`A list of the 4 class names. The position in the list is the number the model uses: 0, 1, 2, 3.`,"classes"],
+["","","none"],
+[R`def load(path, label):`,`Write a recipe called <b>load</b>. It takes one picture's file name and its answer. <code>def</code> only <i>writes</i> the recipe, it does not run it yet.`,"defs"],
+[R`    image = tf.image.decode_jpeg(tf.io.read_file(path), channels=3)`,`<code>read_file</code> reads the file's bytes. <code>decode_jpeg</code> turns them into a grid of numbers (a picture). <code>channels=3</code> = 3 numbers per pixel (red, green, blue).`,"file2array"],
+[R`    image = tf.image.resize(image, (224, 224))`,`Make every picture 224 × 224. The model's input door only accepts that size, and a batch can only stack pictures of the same size.`,"h3",0],
+[R`    image = tf.cast(tf.clip_by_value(tf.round(image), 0, 255), tf.uint8)   # small in RAM`,`<b>round</b> the decimals, <b>clip</b> to the range 0–255, then store as <b>uint8</b> (a small whole number). Same picture, one quarter of the memory, so all 4,211 fit in RAM.`,"uint8"],
+[R`    return image, label`,`Give back the picture together with its answer. The pair must stay together.`,"none"],
+["","","none"],
+[R`def make_ds(name, shuffle=False, seed=1, prep=None, augment=None):`,`Write the second recipe: <b>make_ds</b> builds the whole conveyor belt for one part of the data. <code>name</code> = "train" or "val". <code>prep=None</code> and <code>augment=None</code> mean "no helper unless you plug one in".`,"defs"],
+[R`    part = splits[splits["split"] == name]`,`Keep only the table rows whose split equals <code>name</code>. For "train" that is 4,211 rows.`,"subset"],
+[R`    labels = part["tumor_label"].map(classes.index).tolist()`,`Turn each class word into its number (glioma → 0 …) and make a plain list.`,"labels"],
+[R`    ds = tf.data.Dataset.from_tensor_slices((part["path"].tolist(), labels))`,`Make a dataset: a list of (file name, label) pairs, one per picture. No picture is opened yet.`,"slices"],
+[R`    ds = ds.map(load, num_parallel_calls=tf.data.AUTOTUNE)`,`Run the <code>load</code> recipe on every pair, many at the same time (<code>AUTOTUNE</code> lets TensorFlow choose how many). Now each element is a real picture.`,"belt",0],
+[R`    if prep is not None:                            # PLUG-IN 1: CLAHE / normalization (train AND val), runs once`,`<b>Plug-in 1.</b> If a <code>prep</code> function was given (CLAHE or Z-score), run it on every picture. It is a fixed fix, the same every time, for train <i>and</i> val. With <code>prep=None</code> this is skipped.`,"belt",1],
+[R`        ds = ds.map(prep, num_parallel_calls=tf.data.AUTOTUNE)`,`The prep function is applied to each picture here. It happens <b>before</b> the album, so it is done only once.`,"belt",1],
+[R`    ds = ds.cache()                                 # keep the images in memory after the first epoch`,`The <b>album</b>. During epoch 1 the finished pictures are saved in memory. From epoch 2 the loader flips through the album instead of reopening 4,211 files. Everything above this line is done once.`,"belt",2],
+[R`    if shuffle:`,`Only if <code>shuffle=True</code> (the train data).`,"belt",3],
+[R`        ds = ds.shuffle(len(part), seed=seed)       # after the cache, so every epoch gets a new order`,`Mix the order. <code>len(part)</code> = mix all pictures. It is <b>after</b> the album so every epoch gets a new order. The <code>seed</code> makes the mixing repeatable.`,"belt",3],
+[R`    if augment is not None and name == "train":     # PLUG-IN 2: augmentation (train ONLY), new every epoch`,`<b>Plug-in 2.</b> Only when an augment function is given <b>and</b> this is the train part. Validation is the exam, so it is never changed.`,"belt",4],
+[R`        ds = ds.map(augment, num_parallel_calls=tf.data.AUTOTUNE)`,`Apply the random change (your flip) to every picture. It is <b>after</b> the album, so a new random change is made every epoch.`,"belt",4],
+[R`    ds = ds.map(lambda x, y: (tf.cast(x, tf.float32), y))   # model wants float pixels 0–255`,`Turn the small whole numbers back into decimals (float32, still 0–255), because the model wants decimals. <code>lambda x, y</code> is a tiny nameless recipe: take (picture, label), return (float picture, label).`,"belt",5],
+[R`    return ds.batch(32).prefetch(tf.data.AUTOTUNE)`,`<b>batch(32)</b>: group the pictures 32 at a time. <b>prefetch</b>: prepare the next batch while the GPU works on the current one.`,"prefetch"]]},
+
+{id:"3",tab:"3 LOGGING",title:"Cell 3 · LOGGING (v3)",tag:"the notebook that writes scores · writes recipes",rows:[
+[R`# LOGGING CELL (v3): one result row per run + model, curves and val predictions`,`The scorekeeper. After each experiment it writes down the score and saves the files we need later.`,"none"],
+[R`import os, time`,`<code>time</code> measures how many minutes a run takes.`,"none"],
+[R`import numpy as np`,`NumPy: tools for lists of numbers.`,"none"],
+[R`import pandas as pd`,`pandas: tables, and writing the CSV file.`,"none"],
+[R`from sklearn.metrics import classification_report`,`Bring in a ready-made tool that computes precision, recall and F1 for each class.`,"none"],
+["","","none"],
+[R`BRISC = "/content/drive/MyDrive/brisc/"`,`The shared Drive folder where everything is saved.`,"files"],
+[R`for folder in ["results", "models", "curves", "preds"]:`,`Do the next line once for each of these 4 folder names.`,"files"],
+[R`    os.makedirs(BRISC + folder, exist_ok=True)`,`Make the folder if it is missing. <code>exist_ok=True</code> = no error if it already exists.`,"files"],
+["","","none"],
+[R`WHO = "shahd"   # Tala changes this word to "tala"`,`Whose run is this? It decides which results file gets the row, so you and Tala never mix rows.`,"who"],
+["","","none"],
+[R`def score(model, ds, part_name):`,`Write a recipe called <b>score</b>: test a model on a dataset and measure it.`,"defs"],
+[R`    probs = model.predict(ds, verbose=0)`,`The model looks at every picture and gives 4 probabilities each. <code>verbose=0</code> = stay quiet.`,"score"],
+[R`    true = splits[splits["split"] == part_name]["tumor_label"].map(classes.index).values`,`The true answers for the same part, in the same order, as numbers. The order matches because val and train_eval are never shuffled.`,"score"],
+[R`    rep = classification_report(true, probs.argmax(axis=1), target_names=classes,`,`<code>argmax</code> picks the class with the biggest probability. Then the report compares predictions with the truth, class by class.`,"report"],
+[R`                                output_dict=True, zero_division=0)`,`Return the report as a dictionary (so we can pick numbers out of it). <code>zero_division=0</code> avoids an error if a class is never predicted.`,"report"],
+[R`    loss = float(tf.keras.losses.sparse_categorical_crossentropy(true, probs).numpy().mean())`,`Compute the cross-entropy loss for each picture and average them. This is the "val_loss" you see.`,"loss"],
+[R`    return probs, rep, loss`,`Hand back all three: the probabilities, the report, the loss.`,"none"],
+["","","none"],
+[R`def log_stage2(model, experiment, seed, hist_a, hist_b, minutes, train_eval_ds):`,`Write the recipe that records one finished run. <code>hist_a</code> and <code>hist_b</code> are the training histories of step 1 and step 2.`,"defs"],
+[R`    val_probs, rep, val_loss = score(model, val_ds, "val")`,`Score the model on the exam (validation).`,"score"],
+[R`    _, train_rep, _ = score(model, train_eval_ds, "train")`,`Score it also on the clean practice pictures. The <code>_</code> means "I do not need this one".`,"score"],
+[R`    row = {"experiment": experiment, "who": WHO, "seed": seed,`,`Start building one row of the results table, as a dictionary: name → value.`,"rowbuild",1],
+[R`           "epochs_run": len(hist_a["loss"]) + len(hist_b["loss"]),`,`How many epochs were trained in total: step 1 plus step 2.`,"rowbuild",2],
+[R`           "best_epoch": len(hist_a["loss"]) + int(np.argmin(hist_b["val_loss"])) + 1,`,`Which epoch had the lowest val_loss in step 2, counted from the very start. <code>argmin</code> finds the position of the smallest number. (Your flip seed 1: 15.)`,"rowbuild",2],
+[R`           "minutes": round(minutes, 1),`,`The run time, rounded to 1 decimal.`,"rowbuild",2],
+[R`           "val_loss": round(val_loss, 4), "val_acc": round(rep["accuracy"], 4),`,`The exam loss and the exam accuracy.`,"rowbuild",3],
+[R`           "macro_f1": round(rep["macro avg"]["f1-score"], 4),`,`Macro F1: the F1 of each class, averaged. Every class counts the same, even the small ones.`,"rowbuild",3],
+[R`           **{f"rec_{c}": round(rep[c]["recall"], 4) for c in classes},`,`One recall number per class, made by a short loop. <code>**</code> pours them into the row. Recall = of all real tumours of this class, how many we found.`,"report"],
+[R`           "train_acc": round(train_rep["accuracy"], 4),`,`Accuracy on the clean practice pictures.`,"rowbuild",4],
+[R`           "gap": round(train_rep["accuracy"] - rep["accuracy"], 4)}`,`gap = train accuracy − validation accuracy. The size of the memorising.`,"gap"],
+[R`    path = BRISC + f"results/results_stage2_{WHO}.csv"`,`Where your results file lives. The <code>f"..."</code> puts the WHO word inside the text.`,"files"],
+[R`    pd.DataFrame([row]).to_csv(path, mode="a", header=not os.path.exists(path), index=False)`,`Write the row to the CSV. <code>mode="a"</code> = <b>add</b> at the bottom, never erase. The header line is written only if the file is new.`,"files"],
+["","","none"],
+[R`    name = f"{experiment}_s{seed}"`,`The name for all saved files, like hhybrid_flip_s3.`,"files"],
+[R`    curves = pd.concat([pd.DataFrame(hist_a).assign(step="A"),`,`Stack the step-1 history (marked "A") …`,"files"],
+[R`                        pd.DataFrame(hist_b).assign(step="B")], ignore_index=True)`,`… and the step-2 history (marked "B") into one table.`,"files"],
+[R`    curves.to_csv(BRISC + f"curves/{name}.csv", index=False)`,`Save the learning curves (loss and accuracy per epoch).`,"files"],
+[R`    np.save(BRISC + f"preds/{name}_val_probs.npy", val_probs)`,`Save the 744 × 4 probabilities, so we can compare two models picture by picture later.`,"files"],
+[R`    model.save(BRISC + f"models/{name}.keras")`,`Save the trained model. The project must hand in trained weights.`,"files"],
+[R`    print(row)`,`Show the row on screen. This is the line you send me.`,"out"]]},
+
+{id:"4",tab:"4 HYBRID ✓",title:"Cell 4 · FINAL HYBRID CELL (fixed after tuning)",tag:"the student · writes recipes · 3D on every line",rows:[
+[R`# FINAL HYBRID CELL: build the hybrid, then train step 1 (frozen) and step 2 (fine-tune)`,`The student. This cell only <b>writes two recipes</b>, so it runs in under a second. Training happens later, when RUN calls them. After tuning, this cell is <b>frozen</b>: you learn this one version for the demo. Drag the 3D model to turn it.`,"m3",{k:8}],
+[R`def build_hybrid():`,`Recipe 1: build the model. The 3D view shows the whole thing it builds, left to right.`,"m3",{k:8}],
+[R`    base = tf.keras.applications.ConvNeXtTiny(include_top=False, weights="imagenet", input_shape=(224, 224, 3))`,`Take ConvNeXt-Tiny, already trained on ImageNet photos (<code>weights="imagenet"</code>). <code>include_top=False</code> = cut off its old last layer (1,000 photo classes). 133 Keras layers, 27,820,128 weights: stem, then 4 stages (3 + 3 + 9 + 3 blocks). Tap a box in 3D to see its real shape and weights.`,"m3",{f:"body",k:1}],
+[R`    base.trainable = False`,`<b>Lock</b> the whole body: its numbers will not change in step 1. Everything blue in 3D is locked. Only the new head (orange) learns at first: 792,580 weights.`,"m3",{f:"body",m:"s1"}],
+[R`    inputs = tf.keras.Input((224, 224, 3))`,`The input door: one picture of shape 224 × 224 × 3.`,"m3",{f:"input",k:0}],
+[R`    x = base(inputs, training=False)`,`Pass the picture through the ConvNeXt body. In 3D: the boxes get smaller (224 → 56 → 28 → 14 → 7) but thicker (3 → 96 → 192 → 384 → 768). Out comes a 7 × 7 grid with 768 numbers per spot. <code>training=False</code> switches off training-only tricks inside the body.`,"m3",{f:"body",k:2}],
+[R`    x = tf.keras.layers.Reshape((49, 768))(x)`,`Unroll the 7 × 7 grid into a list of <b>49 patches</b>, each with 768 numbers. In 3D it becomes a tall column of 49 thin slabs.`,"m3",{f:"reshape",k:3}],
+[R`    attn = tf.keras.layers.MultiHeadAttention(num_heads=4, key_dim=64)(x, x)`,`<b>Attention</b>: every patch looks at every other patch and mixes in what matters. The 4 colours of arcs in 3D = the 4 heads (drawn examples). <code>(x, x)</code> = the patches look at themselves. 787,968 weights.`,"m3",{f:"mha",k:4}],
+[R`    x = tf.keras.layers.LayerNormalization()(tf.keras.layers.Add()([x, attn]))`,`<b>Add</b> the attention result to the original patches (so nothing is lost), then <b>LayerNormalization</b> steadies the numbers.`,"m3",{f:"addln",k:5}],
+[R`    x = tf.keras.layers.GlobalAveragePooling1D()(x)`,`Average the 49 patches into one list of 768 numbers for the whole picture. In 3D: the column of 49 becomes one bar.`,"m3",{f:"gap",k:6}],
+[R`    x = tf.keras.layers.Dropout(0.3)(x)`,`While training, switch off a random 30% of those 768 numbers (the dark pieces in 3D), so the head cannot lean on a few. Off during testing. <b>Tuned:</b> 0.5 was tried and lost (mean 732 vs 737), so 0.3 stays.`,"m3",{f:"drop",k:7}],
+[R`    outputs = tf.keras.layers.Dense(4, activation="softmax")(x)`,`The last layer: 4 numbers turned by softmax into 4 probabilities that add up to 1, one per tumour type (3,076 weights).`,"m3",{f:"dense",k:7}],
+[R`    return tf.keras.Model(inputs, outputs), base`,`Join the input and output into one model (28,612,708 weights in total), and also give back <code>base</code> so we can unlock part of it later.`,"m3",{k:8}],
+["","","none"],
+[R`def train_hybrid(model, base, train_ds, val_ds, ft_lr=5e-4):`,`Recipe 2: train the model in two steps. <code>ft_lr</code> = the fine-tune learning rate. It became a setting during tuning; the default is now the winner, <b>5e-4</b>.`,"defs"],
+[R`    best = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=5, restore_best_weights=True)`,`A referee: watch the validation loss. If it does not improve for 5 epochs, <b>stop</b>, and put back the weights of the best epoch.`,"es","A"],
+[R`    model.compile(optimizer=tf.keras.optimizers.Adam(1e-3),`,`Choose how to learn: Adam with learning rate 0.001 (big steps, the head is new) …`,"lr","A"],
+[R`                  loss="sparse_categorical_crossentropy", metrics=["accuracy"])`,`… the cross-entropy loss, and also report accuracy.`,"compile"],
+[R`    a = model.fit(train_ds, validation_data=val_ds, epochs=10, callbacks=[best])`,`<b>Step 1.</b> Train up to 10 epochs on train_ds, check val_ds after each. Only the orange head learns, the blue body is locked. Everything the model printed is kept in <code>a</code>.`,"m3",{f:"head",m:"s1"}],
+["","","none"],
+[R`    base.trainable = True`,`<b>Step 2.</b> Open the whole ConvNeXt body for a moment: all 133 layers turn orange in 3D …`,"m3",{f:"body",m:"u100"}],
+[R`    for layer in base.layers[:int(0.75 * len(base.layers))]:`,`… then lock the first 75% again: int(0.75 × 133) = 99 layers. The line cuts through the middle of stage 2, block 7 (the half-blue, half-orange box). Low layers know edges and textures, useful for everything, so they stay. <b>Tuned:</b> 10% and 50% both lost. Press the buttons below to see them.`,"m3",{f:"stage2",m:"u25",cmp:1}],
+[R`        layer.trainable = False`,`Lock this layer. 34 layers stay open, but they hold 17,264,640 weights (62% of the body), because the top stage is the biggest.`,"m3",{f:"stage3",m:"u25"}],
+[R`    best = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=5, restore_best_weights=True)`,`A fresh referee for step 2, same rule.`,"es","B"],
+[R`    model.compile(optimizer=tf.keras.optimizers.Adam(ft_lr),`,`Compile <b>again</b> (needed after changing what is locked), now with <code>ft_lr</code> = 5e-4 = 0.0005: half the step-1 size. Your tuning showed this beats the old 1e-5.`,"lr","B"],
+[R`                  loss="sparse_categorical_crossentropy", metrics=["accuracy"])`,`Same loss and metric as before.`,"compile"],
+[R`    b = model.fit(train_ds, validation_data=val_ds, epochs=30, callbacks=[best])`,`Train up to 30 more epochs with 18,057,220 trainable weights. The referee usually stops it earlier.`,"m3",{m:"u25"}],
+[R`    return a.history, b.history`,`Give back both histories (the loss and accuracy numbers per epoch) for the logging cell.`,"none"]]},
+
+
+{id:"5",tab:"5 AUGMENT",title:"Cell 5 · AUGMENT (flip only)",tag:"your plug-in · writes a recipe",rows:[
+[R`# AUGMENT CELL (flip only)`,`Your plug-in for plug-in spot 2. A very mild helper.`,"none"],
+[R`def augment_flip(image, label):`,`Write the recipe <b>augment_flip</b>. It takes a picture and its label (the same two things the belt carries). <b>You must run this cell</b> before RUN, or RUN says "name not defined".`,"defs"],
+[R`    image = tf.cast(image, tf.float32)`,`Make sure the picture is decimals (float32).`,"none"],
+[R`    image = tf.image.random_flip_left_right(image)   # mirror left-right, 50% chance`,`A coin toss: half of the time mirror the picture left-right, half of the time leave it. A new toss every epoch.`,"flip"],
+[R`    return image, label`,`Give back the (maybe flipped) picture and its unchanged label. The tumour type does not change when you mirror the head.`,"none"]]},
+
+{id:"5b",tab:"5b AUGMENT full",title:"Cell 5b · AUGMENT (the full version, tested first)",tag:"result: worse than base",rows:[
+[R`# AUGMENT CELL: mild, realistic changes to TRAIN pictures only`,`The first augmentation we tried. It did <b>not</b> help (705 correct vs 720), so it is a negative result for the report.`,"augfull"],
+[R`flip_rotate_shift_zoom = tf.keras.Sequential([`,`A small model that chains three changes one after another.`,"augfull"],
+[R`    tf.keras.layers.RandomRotation(10 / 360, fill_mode="constant"),          # up to ±10 degrees`,`Randomly turn the picture up to 10 degrees. 10/360 because Keras counts a full turn as 1. The empty corners are filled with black (<code>constant</code>).`,"augfull"],
+[R`    tf.keras.layers.RandomTranslation(0.1, 0.1, fill_mode="constant"),       # shift up to 10%`,`Randomly slide the picture up to 10% sideways and up/down.`,"augfull"],
+[R`    tf.keras.layers.RandomZoom(0.1, fill_mode="constant"),                   # zoom in/out up to 10%`,`Randomly zoom in or out by up to 10%.`,"augfull"],
+[R`])`,`End of the list.`,"none"],
+["","","none"],
+[R`def augment(image, label):`,`The full recipe: all the changes together.`,"defs"],
+[R`    image = tf.cast(image, tf.float32)                          # 0–255 floats`,`Decimals, still 0–255.`,"none"],
+[R`    image = tf.image.random_flip_left_right(image)              # mirror left-right (50% chance)`,`The flip, as before.`,"flip"],
+[R`    image = flip_rotate_shift_zoom(image, training=True)        # rotate, shift, zoom`,`Run the rotate / shift / zoom chain. <code>training=True</code> makes it really change the picture.`,"augfull"],
+[R`    image = tf.image.random_brightness(image, max_delta=25)     # about 10% of 255`,`Randomly add or subtract up to 25 brightness units (about 10% of 255).`,"augfull"],
+[R`    image = tf.image.random_contrast(image, 0.9, 1.1)           # ±10% contrast`,`Randomly stretch or squeeze the contrast by up to 10%.`,"augfull"],
+[R`    image = tf.clip_by_value(image, 0, 255)                     # stay in 0–255 for ConvNeXt`,`Keep every pixel between 0 and 255, because ConvNeXt expects that range.`,"uint8"],
+[R`    return image, label`,`Give back the changed picture and its label.`,"none"]]},
+
+{id:"6",tab:"6 RUN ✓",title:"Cell 6 · RUN (final recipe)",tag:"COOKS · about 12–20 minutes",rows:[
+[R`# RUN CELL: one experiment with the final recipe`,`The button that starts one experiment. This is the only cell that takes minutes, because it <b>calls</b> the recipes you wrote above.`,"timeline"],
+[R`experiment = "flip_lr5e-4"`,`The name of this experiment: flip augmentation + fine-tune lr 5e-4. Only a label for the row and the saved files.`,"vars"],
+[R`seed = 1`,`The seed: the random starting numbers. Seeds 1, 2, 3 are three repeats of the same experiment. The final recipe got 738, 736, 738.`,"seed"],
+[R`ft_lr = 5e-4`,`The fine-tune learning rate for step 2. This is the number you tuned: 1e-5 → 722, 1e-4 → 728, 3e-4 → 729, <b>5e-4 → 738</b>, 1e-3 → 732.`,"lr","B"],
+[R`prep = None       # Tala: her CLAHE / normalization function name goes here`,`Plug-in 1: no preparation. Tala's CLAHE and z-score did not beat the base, so the final recipe uses none.`,"vars"],
+[R`augment = augment_flip    # Shahd: her augmentation function name goes here`,`Plug-in 2: your flip. This is the name of the recipe from Cell 5, without brackets.`,"vars"],
+["","","none"],
+[R`tf.keras.backend.clear_session()`,`Wipe the memory of the previous experiment, so every run starts clean and the GPU does not fill up.`,"clear"],
+[R`tf.keras.utils.set_random_seed(seed)`,`Fix the random numbers with the seed. Same seed = same starting point.`,"seed"],
+[R`train_ds = make_ds("train", shuffle=True, seed=seed, prep=prep, augment=augment)`,`Build the practice belt: shuffled, with your flip. This is the only belt that gets shuffle and augment.`,"lanes",0],
+[R`val_ds = make_ds("val", prep=prep)`,`Build the exam belt: plain, in order, no shuffle, no flip.`,"lanes",1],
+[R`train_eval_ds = make_ds("train", prep=prep)   # same train images, no shuffle, no augmentation`,`The same 4,211 practice pictures, but plain. After training we score the model on them to get an honest <b>train_acc</b> and the gap.`,"lanes",2],
+[R`model, base = build_hybrid()`,`<b>Call</b> recipe 1: build the student (the whole 3D model).`,"m3",{k:8}],
+[R`start = time.time()`,`Start the stopwatch.`,"timeline"],
+[R`hist_a, hist_b = train_hybrid(model, base, train_ds, val_ds, ft_lr)`,`<b>Call</b> recipe 2 with your learning rate: step 1 then step 2. <b>This is the slow line.</b> Nothing prints until it finishes except the epoch lines.`,"timeline"],
+[R`log_stage2(model, experiment, seed, hist_a, hist_b, (time.time() - start) / 60, train_eval_ds)`,`Stop the stopwatch (seconds ÷ 60 = minutes), score the model, write the row, save the files, and print the row. Tab 12 RESULTS explains every word of that row.`,"out"]]},
+
+{id:"7",tab:"7 PLAIN ✓",title:"Cell 7 · FINAL MODEL: plain ConvNeXt (check A)",tag:"the final model · same recipe, no attention",nb:"Shahd_stage2.ipynb",rows:[
+[R`# PLAIN CONVNEXT CELL (check A): same as the FINAL hybrid, but WITHOUT the attention block`,`<b>Your final model.</b> Check A asked: does the attention block really help on the final recipe? So we built the same model without it and trained it the same way.`,"checkA"],
+[R`def build_plain():`,`Write the recipe that builds the plain model. Only the head is different from <code>build_hybrid</code>.`,"plain",[0,1,3,4,5]],
+[R`    base = tf.keras.applications.ConvNeXtTiny(include_top=False, weights="imagenet", input_shape=(224, 224, 3))`,`The same ConvNeXt-Tiny body, pretrained on ImageNet, old top cut off.`,"plain",1],
+[R`    base.trainable = False`,`Lock the body for step 1, exactly like the hybrid.`,"plain",1],
+[R`    inputs = tf.keras.Input((224, 224, 3))`,`The input door: one picture, 224 × 224 × 3.`,"plain",0],
+[R`    x = base(inputs, training=False)`,`Through the body: out comes a 7 × 7 grid with 768 numbers per spot.`,"plain",1],
+[R`    x = tf.keras.layers.GlobalAveragePooling2D()(x)   # 7x7x768 -> 768 (no Reshape, no attention, no LayerNorm)`,`Average the 49 spots straight away into 768 numbers. <b>This line replaces the 4 attention lines</b> of the hybrid. 2D because it averages a 7 × 7 grid (the hybrid used 1D on a list of 49).`,"plain",[2,3]],
+[R`    x = tf.keras.layers.Dropout(0.3)(x)`,`Same dropout as the hybrid.`,"plain",4],
+[R`    outputs = tf.keras.layers.Dense(4, activation="softmax")(x)`,`Same last layer: 4 probabilities.`,"plain",5],
+[R`    return tf.keras.Model(inputs, outputs), base`,`Give back the model and the body (so step 2 can unlock its top 25%).`,"plain",[0,1,3,4,5]],
+["","","none"],
+[R`# RUN CELL (check A): plain ConvNeXt on the FINAL recipe, seeds 1-3 (about 15-20 min per seed)`,`Train it with the final recipe, 3 seeds, so the comparison with the hybrid is fair.`,"checkA"],
+[R`experiment = "plain_final"`,`The label. The saved models are plain_final_s1/2/3.keras: these are the files used in the final test.`,"vars"],
+[R`for seed in [1, 2, 3]:`,`Repeat everything below for seeds 1, 2 and 3.`,"seed"],
+[R`    tf.keras.backend.clear_session()`,`Clean memory before each seed.`,"clear"],
+[R`    tf.keras.utils.set_random_seed(seed)`,`Fix the random start.`,"seed"],
+[R`    train_ds = make_ds("train", shuffle=True, seed=seed, augment=augment_flip)`,`Practice belt with your flip.`,"lanes",0],
+[R`    val_ds = make_ds("val")`,`Exam belt.`,"lanes",1],
+[R`    train_eval_ds = make_ds("train")`,`Plain practice belt, for train_acc and the gap.`,"lanes",2],
+[R`    model, base = build_plain()`,`Build the plain model.`,"plain",[0,1,3,4,5]],
+[R`    start = time.time()`,`Start the stopwatch.`,"timeline"],
+[R`    hist_a, hist_b = train_hybrid(model, base, train_ds, val_ds, ft_lr=5e-4)   # same training steps as the hybrid`,`<b>The same training recipe</b> (the function name says hybrid, but it only trains; it works for any model + base). Step 1 lr 1e-3, step 2 top 25% unlocked, lr 5e-4.`,"es","B"],
+[R`    log_stage2(model, experiment, seed, hist_a, hist_b, (time.time() - start) / 60, train_eval_ds)`,`Score, write the row, save plain_final_s{seed}.keras. Results: 737, 737, 734 of 744.`,"checkA"]]},
+
+{id:"8",tab:"8 LEAK CHECK",title:"Cell 8 · NEAR-DUPLICATE CHECK (before the final test)",tag:"pictures only · no model, no predictions",nb:"Shahd_stage2_final_checks.ipynb",rows:[
+[R`# CELL 2: fingerprints`,`<b>Question:</b> do the test pictures have a near-copy in train/val? If yes, a high test score may only mean "the model saw this patient before". This notebook looks at pictures only, so it cannot leak test results into our choices.`,"dhash",0],
+[R`from PIL import Image`,`PIL opens and shrinks pictures.`,"none"],
+["","","none"],
+[R`def dhash(path, n):`,`Write the fingerprint recipe (difference hash, "dHash"). <code>n</code> = 16 gives 256 bits.`,"dhash",0],
+[R`    img = Image.open(path).convert("L").resize((n + 1, n), Image.LANCZOS)`,`Open the picture, make it grey (<code>"L"</code>), shrink it to 17 wide × 16 tall. Shrinking removes small differences (JPEG, tiny shifts), so a re-saved copy gets the same fingerprint.`,"dhash",0],
+[R`    a = np.asarray(img, dtype=np.int16)`,`Turn the tiny picture into a 16 × 17 table of brightness numbers.`,"dhash",0],
+[R`    return (a[:, 1:] > a[:, :-1]).flatten()`,`For every pixel: is it brighter than its right neighbour? <code>a[:, 1:]</code> = every column except the first, <code>a[:, :-1]</code> = every column except the last, so each pixel is compared with its neighbour. 16 × 16 = 256 True/False bits, laid out in one line.`,"dhash",1],
+["","","none"],
+[R`H16 = np.stack([dhash(p, 16) for p in paths])   # 256 bits each`,`Make the fingerprint of all 5,955 BRISC pictures. Shape (5955, 256).`,"dhash",1],
+["","","none"],
+[R`# CELL 3: nearest neighbour distances`,`Now compare fingerprints.`,"ham"],
+[R`def nearest(H, from_mask, to_mask):`,`Recipe: for each picture in one group, find the closest picture in another group.`,"ham"],
+[R`    A = H[from_mask].astype(np.float32)`,`The fingerprints of group 1 (for example the 1,000 test pictures), as numbers 0/1.`,"ham"],
+[R`    B = H[to_mask].astype(np.float32)`,`The fingerprints of group 2 (the train pictures).`,"ham"],
+[R`    d = A.sum(1)[:, None] + B.sum(1)[None, :] - 2 * A @ B.T`,`<b>All distances at once.</b> For 0/1 vectors: differing bits = (number of 1s in a) + (number of 1s in b) − 2 × (positions where both are 1). <code>A @ B.T</code> computes "both are 1" for every pair: a 1,000 × 4,955 table.`,"ham"],
+[R`    return d.min(1).astype(int), d.argmin(1)`,`For each test picture: the smallest distance, and which train picture it was.`,"ham"],
+["","","none"],
+[R`# CELL 8: fair comparison - test vs TRAIN only, val vs TRAIN only (same reference set)`,`<b>The key cell.</b> Distance alone proves nothing, because all brain MRIs look a bit alike. So we compare test with our own validation, which is a random cut of train and shows what "normal" looks like.`,"leak"],
+[R`t16, _ = nearest(H16, test_m, train_m)`,`Closest train picture for every test picture.`,"leak"],
+[R`v16, _ = nearest(H16, val_m, train_m)`,`Closest train picture for every validation picture (same reference set, so it is fair).`,"leak"],
+[R`rows = [[t, (t16 <= t).mean(), (v16 <= t).mean()] for t in [5, 10, 15, 20, 25, 30, 35, 40, 50, 60]]`,`For each distance X: what share of test and of val pictures have a train picture within X bits.`,"leak"],
+[R`fair["extra_test_images"] = ((fair["test_share"] - fair["val_share"]) * 1000).round()`,`How many more close matches test has than "normal", per 1,000 pictures. This grows until 20 bits, then stops: that is where the copies end.`,"leak"],
+["","","none"],
+[R`final["keep"] = test["min16"] > 20`,`<b>The decision (13 Nov):</b> a test picture is "duplicate-free" if no train/val picture is within 20 bits. 865 of 1,000 kept. Saved in test_clean_subset.csv before any model saw the test.`,"cut"],
+[R`ext = bdt[bdt["new_20"]]`,`Same rule for the new hospital (BDNeuro): keep only pictures more than 20 bits from every BRISC picture. 2,498 of 5,941. Saved in bdneuro_external.csv.`,"bd"]]},
+
+{id:"9",tab:"9 FINAL TEST ✓",title:"Cell 9 · FINAL TEST (opened once, 13 Nov)",tag:"the honest numbers",nb:"Shahd_final_test.ipynb",rows:[
+[R`CONFIRM_OPEN_TEST = False   # change to True ONLY when ready to open the test sets (once)`,`The safety switch. Everything (models, subsets, metrics) was fixed before it was turned to True.`,"guard"],
+[R`assert CONFIRM_OPEN_TEST, "Test set is sealed. Set CONFIRM_OPEN_TEST = True in Cell 2 to open it once."`,`<code>assert</code> stops the cell with that message if the switch is still False.`,"guard"],
+["","","none"],
+[R`keep = sub["keep"].values`,`The duplicate-free mask from the leak check: True for the 865 kept test pictures.`,"cut"],
+[R`ext = pd.read_csv(BRISC + "bdneuro_external.csv")`,`The 2,498 new BDNeuro pictures.`,"bd"],
+[R`    image = tf.io.decode_image(tf.io.read_file(path), channels=3, expand_animations=False)`,`Same loading as in training (BDNeuro may have other file types, so <code>decode_image</code> instead of decode_jpeg).`,"file2array"],
+[R`    return tf.image.resize(image, (224, 224))`,`Same size as in training, pixels 0–255 (ConvNeXt normalizes inside).`,"resize"],
+["","","none"],
+[R`for name, files in MODELS.items():`,`For each model (plain ConvNeXt, ResNet50V2) …`,"final"],
+[R`    for seed, f in enumerate(files, 1):`,`… and each of its 3 seeds:`,"seed"],
+[R`        model = tf.keras.models.load_model(BRISC + "models/" + f)`,`Load the trained model from Drive (for example plain_final_s1.keras). No training here.`,"final"],
+[R`        probs[(name, seed, "brisc")] = model.predict(ds_brisc, verbose=0)`,`4 probabilities for each of the 1,000 BRISC test pictures.`,"score"],
+[R`        probs[(name, seed, "bdneuro")] = model.predict(ds_bd, verbose=0)`,`… and for each of the 2,498 BDNeuro pictures. Both are saved to Drive, so the test is read only once.`,"score"],
+["","","none"],
+[R`        pb = probs[(name, seed, "brisc")].argmax(1)`,`The predicted class = the biggest probability.`,"score"],
+[R`        rows.append([name, seed, "1 BRISC all 1000", (pb == y_brisc).mean(), f1_score(y_brisc, pb, average="macro")])`,`Score 1: all 1,000 official test pictures. Accuracy and macro F1.`,"final"],
+[R`        rows.append([name, seed, "2 BRISC duplicate-free", (pb[keep] == y_brisc[keep]).mean(), f1_score(y_brisc[keep], pb[keep], average="macro")])`,`Score 2: only the 865 duplicate-free pictures (<code>[keep]</code> picks them). Almost the same as score 1, so the copies did not inflate our model.`,"final"],
+[R`        rows.append([name, seed, "3 BDNeuro new images", (pbd == y_bd).mean(), f1_score(y_bd, pbd, average="macro")])`,`Score 3: the new hospital. About 18 points lower: the real generalization gap.`,"final"],
+[R`print(classification_report(y_brisc, p.argmax(1), target_names=classes, digits=3))`,`Precision, recall and F1 for each class. This shows <b>which</b> class fails, which one accuracy number cannot.`,"perclass"],
+[R`print("ROC AUC (macro, one-vs-rest): %.4f | PR AUC (macro): %.4f" % (`,`ROC and PR AUC use the probabilities, not only the final answer (the project asks for ROC/PRC).`,"final"],
+["","","none"],
+[R`        only_a, only_b = int((a & ~b).sum()), int((~a & b).sum())`,`McNemar: count the pictures where only ConvNeXt is right, and where only ResNet is right. Pictures both get right or both get wrong say nothing about which is better.`,"mcn"],
+[R`        p_value = mcnemar([[0, only_a], [only_b, 0]], exact=True).pvalue`,`The test asks: could a split this uneven happen by chance? p < 0.05 = a real difference.`,"mcn"]]}
+
+];
+
+
+/* ===== engine ===== */
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function hl(line){
+  return esc(line).replace(/(#.*$)|("[^"\n]*"|'[^'\n]*')|\b(def|import|from|as|return|if|is|not|and|for|in|None|True|False|lambda|print)\b|\b(\d+\.?\d*(?:e-?\d+)?)\b/g,
+   (m,c,s,k,n)=>c?'<span class="cm">'+c+'</span>':s?'<span class="st">'+s+'</span>':k?'<span class="kw">'+k+'</span>':'<span class="nu">'+n+'</span>');}
+let ci=0,li=0;const seen={};
+function steppable(c){return c.rows.map((r,i)=>r[0]!==""?i:-1).filter(i=>i>=0);}
+function renderTabs(){const T=$("#tabs");T.innerHTML="";
+  CELLS.forEach((c,i)=>{const b=document.createElement("button");b.className="tab"+(i===ci?" on":"");b.textContent=c.tab;b.addEventListener("click",()=>goCell(i));T.appendChild(b);});
+  EXTRA.forEach((x,j)=>{const r=document.createElement("button");r.className="tab"+(ci===CELLS.length+j?" on":"");r.textContent=x.tab;r.addEventListener("click",()=>goCell(CELLS.length+j));T.appendChild(r);});}
+function goCell(i){ci=i;li=i<CELLS.length?steppable(CELLS[i])[0]:0;renderTabs();render();window.scrollTo({top:0});}
+function render(){
+  const isRes=ci>=CELLS.length;$("#stepGrid").hidden=isRes;$("#results").hidden=!isRes;
+  if(isRes){EXTRA[ci-CELLS.length].render($("#results"));return;}
+  const c=CELLS[ci];$("#cellTitle").textContent=c.title;$("#cellTag").textContent=c.tag;$("#cellName").textContent=(c.nb||"Shahd_stage2.ipynb")+" · "+c.tab;
+  const L=$("#lines");L.innerHTML="";
+  c.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="ln"+(r[0]===""?" blank":"");
+    d.innerHTML='<span class="n">'+(i+1)+'</span><span>'+(r[0]===""?" ":hl(r[0]))+'</span>';
+    if(r[0]!=="")d.addEventListener("click",()=>{li=i;show();});L.appendChild(d);});
+  show();}
+function show(){
+  const c=CELLS[ci],r=c.rows[li];seen[ci+"_"+li]=1;
+  $$("#lines .ln").forEach((d,i)=>{d.classList.toggle("hl",i===li);d.classList.toggle("seen",!!seen[ci+"_"+i]&&i!==li&&c.rows[i][0]!=="");});
+  const cur=$$("#lines .ln")[li];if(cur)cur.scrollIntoView({block:"nearest"});
+  $("#lnTag").textContent="line "+(li+1)+" of "+c.rows.length;$("#cnt").textContent="cell "+c.id+" · line "+(li+1)+"/"+c.rows.length;
+  $("#say").innerHTML='<div class="l">'+esc(r[0].trim())+'</div><p>'+r[1]+'</p>';
+  const v=$("#viz"),fn=S[r[2]]||S.none;$("#vizTag").textContent=r[2]==="none"?"nothing to draw":r[2];fn(r[3],v);
+  const st=steppable(c),last=st.indexOf(li)===st.length-1;$("#next").textContent=last?(ci<CELLS.length-1?"Next cell →":"Next: 3D model →"):"Next →";
+  $("#prev").disabled=ci===0&&st.indexOf(li)===0;}
+function step(d){const c=CELLS[ci],st=steppable(c),k=st.indexOf(li)+d;
+  if(k>=st.length){goCell(ci+1);return;}
+  if(k<0){if(ci>0){goCell(ci-1);const p=steppable(CELLS[ci]);li=p[p.length-1];show();}return;}
+  li=st[k];show();}
+$("#next").addEventListener("click",()=>step(1));$("#prev").addEventListener("click",()=>step(-1));
+document.addEventListener("keydown",e=>{if(ci>=CELLS.length)return;if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();step(1);}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();step(-1);}});
+
+/* ===== results tab ===== */
+const N={glioma:172,meningioma:197,no_tumor:159,pituitary:216};
+const RUNS=[
+ {k:"b1",l:"base s1",tot:720,vl:.1468,gap:.0323,c:[159,188,158,215],g:"bm"},
+ {k:"b2",l:"base s2",tot:712,vl:.1346,gap:.0430,c:[160,182,157,213],g:"bm"},
+ {k:"b3",l:"base s3",tot:711,vl:.1829,gap:.0444,c:[158,182,159,212],g:"bm"},
+ {k:"f1",l:"flip s1",tot:722,vl:.1216,gap:.0293,c:[163,188,158,213],g:"bm"},
+ {k:"f2",l:"flip s2",tot:720,vl:.1258,gap:.0320,c:[161,188,159,212],g:"bm"},
+ {k:"f3",l:"flip s3",tot:721,vl:.1377,gap:.0307,c:[160,192,157,212],g:"bm"},
+ {k:"aug",l:"full aug",tot:705,vl:.1678,gap:.0204,c:[158,179,154,214],g:"bm"},
+ {k:"baseT",l:"base s1 (Tala)",tot:719,vl:.1466,gap:.0336,c:[159,188,158,214],g:"baseT"},
+ {k:"cl",l:"CLAHE (Tala)",tot:712,vl:.1323,gap:.0425,c:[157,184,159,212],g:"baseT"},
+ {k:"zs",l:"Z-score (Tala)",tot:713,vl:.1456,gap:.0417,c:[157,183,159,214],g:"baseT"}];
+const BM=[0,1,2,3].map(i=>(159+160+158)/3*(i===0)+(188+182+182)/3*(i===1)+(158+157+159)/3*(i===2)+(215+213+212)/3*(i===3));
+const FM=[0,1,2,3].map(i=>[RUNS[3],RUNS[4],RUNS[5]].reduce((a,r)=>a+r.c[i],0)/3);
+function dl(v){const a=Math.abs(v);const t=(Math.abs(v-Math.round(v))<.01)?String(Math.round(a)):a.toFixed(1);return '<span class="delta '+(v>.05?"p":v<-.05?"m":"z")+'">'+(v>.05?"+":v<-.05?"−":"±")+t+'</span>';}
+function renderResults(){
+  const R_=$("#results"),W=640,x=v=>40+(v-700)*(W-60)/25;
+  const rows=[["base seeds 1,2,3",[720,712,711],"#f4a748"],["flip seeds 1,2,3",[722,720,721],"#5dd39e"],["full augmentation",[705],"#f07878"],["base (Tala)",[719],"#f4a748"],["CLAHE (Tala)",[712],"#f2c14e"],["Z-score (Tala)",[713],"#f2c14e"]];
+  let s='<svg viewBox="0 0 '+W+' 330" style="width:100%">';
+  s+='<line x1="'+x(714.33)+'" x2="'+x(714.33)+'" y1="34" y2="270" stroke="#f4a748" stroke-dasharray="4 4"/><text x="'+x(714.33)+'" y="28" fill="#f4a748" font-size="11" text-anchor="middle">base mean 714</text>';
+  s+='<line x1="'+x(721)+'" x2="'+x(721)+'" y1="34" y2="270" stroke="#5dd39e" stroke-dasharray="4 4"/><text x="'+x(721)+'" y="28" fill="#5dd39e" font-size="11" text-anchor="middle">flip mean 721</text>';
+  rows.forEach((r,i)=>{const y=70+i*36;s+='<text x="2" y="'+(y-12)+'" fill="#97a3bd" font-size="11">'+r[0]+'</text><line x1="'+x(700)+'" x2="'+x(725)+'" y1="'+y+'" y2="'+y+'" stroke="#1e2a44"/>';
+    r[1].forEach(v=>{s+='<circle cx="'+x(v)+'" cy="'+y+'" r="7" fill="'+r[2]+'"/><text x="'+x(v)+'" y="'+(y+22)+'" fill="#e9eef8" font-size="11" text-anchor="middle">'+v+'</text>';});});
+  for(let v=700;v<=725;v+=5)s+='<text x="'+x(v)+'" y="300" fill="#5f6c88" font-size="11" text-anchor="middle">'+v+'</text>';
+  s+='<text x="'+x(712.5)+'" y="322" fill="#5f6c88" font-size="11" text-anchor="middle">pictures correct out of 744</text></svg>';
+  let T='<div class="tbl"><table><thead><tr><th>class (pictures)</th>'+RUNS.map(r=>'<th>'+r.l+'</th>').join("")+'<th>base mean</th><th>flip mean</th></tr></thead><tbody>';
+  ["glioma","meningioma","no_tumor","pituitary"].forEach((c,i)=>{T+='<tr><td>'+c+' ('+N[c]+')</td>'+RUNS.map(r=>{const b=r.g==="bm"?BM[i]:RUNS[7].c[i];const show=!(r.k==="b1"||r.k==="b2"||r.k==="b3"||r.k==="baseT");return '<td class="num">'+r.c[i]+(show?" "+dl(r.c[i]-b):"")+'</td>';}).join("")+'<td class="num">'+BM[i].toFixed(1)+'</td><td class="num">'+FM[i].toFixed(1)+" "+dl(FM[i]-BM[i])+'</td></tr>';});
+  T+='<tr><td><b>total (744)</b></td>'+RUNS.map(r=>{const b=r.g==="bm"?714.33:719;const show=!(r.k==="b1"||r.k==="b2"||r.k==="b3"||r.k==="baseT");return '<td class="num"><b>'+r.tot+'</b>'+(show?" "+dl(r.tot-b):"")+'</td>';}).join("")+'<td class="num"><b>714.3</b></td><td class="num"><b>721.0</b> '+dl(721-714.33)+'</td></tr>';
+  T+='<tr><td>val loss</td>'+RUNS.map(r=>'<td class="num">'+r.vl.toFixed(4)+'</td>').join("")+'<td class="num">0.1548</td><td class="num">0.1284</td></tr><tr><td>gap</td>'+RUNS.map(r=>'<td class="num">'+r.gap.toFixed(3)+'</td>').join("")+'<td class="num">0.040</td><td class="num">0.031</td></tr></tbody></table></div>';
+  R_.innerHTML='<div class="grid" style="margin-top:16px">'+
+   '<section class="card"><div class="cardh"><h3>How to read "pictures correct out of 744"</h3><span class="pill g">real</span></div><div class="say">'+
+   '<p>The validation set has 744 pictures, so <b>a score is just a count</b>: 720 correct means 720 right and 24 wrong.</p>'+
+   '<p><b>The ruler wobbles, and base wobbles a lot:</b> 720, 712, 711 on three seeds (9 pictures apart). Flip: 722, 720, 721 (only 2 apart).</p>'+
+   '<p>So we compare <b>the dots</b> and <b>the means</b> (dashed lines), not one run. When two groups of dots overlap, it is a tie. Here, the flip dots sit to the right of almost all base dots.</p></div>'+s+
+   '<p style="font-size:.8rem;color:var(--dim)">Amber dashed = base mean (714.3). Green dashed = flip mean (721). Tala\'s runs have only seed 1 so far and are judged against her own base (719).</p></section>'+
+   '<section style="display:grid;gap:14px;min-width:0"><div class="card"><div class="cardh"><h3>What each run did, class by class</h3><span class="pill g">real</span></div>'+T+
+   '<p style="font-size:.8rem;color:var(--dim);margin-top:6px">Numbers are pictures correct. Green + = better than the base mean (or Tala\'s base for her runs), red − = worse. Class sizes (172, 197, 159, 216) were worked out from your recall values.</p></div>'+
+   '<div class="card"><div class="cardh"><h3>Verdict so far</h3><span class="pill a">8 Nov</span></div><div class="say">'+
+   '<p><b>Flip looks like the better recipe.</b> Seed by seed: 722 vs 720 (+2), 720 vs 712 (+8), 721 vs 711 (+10). Mean 721 vs 714.3.</p>'+
+   '<p>The biggest gain is <b>stability</b>: base moved 9 pictures between seeds, flip only 2. Flip also has lower validation loss (0.128 vs 0.155) and a smaller gap (0.031 vs 0.040).</p>'+
+   '<p>By class (means): glioma 161.3 vs 159.0, meningioma 189.3 vs 184.0, pituitary 212.3 vs 213.3. The pituitary "loss" I saw earlier almost disappears: base seed 1 was simply its luckiest run.</p>'+
+   '<p><b>Honest limit:</b> 3 seeds each is small, so say "likely a small, real gain mostly from stability", not "proven". Later we can run a McNemar test on the saved predictions.</p>'+
+   '<p><b>Full augmentation</b> (−9 vs base mean), <b>CLAHE</b> (−7 vs her base) and <b>Z-score</b> (−6) are lower; Tala still needs seeds 2 and 3.</p>'+
+   '<p class="tip">Decision: tuning uses the flip recipe.</p></div></div></section></div>';
+}
+
+(function(){renderTabs();goCell(0);})();
+
+})();
+</script>
+
+
+</body></html>

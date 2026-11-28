@@ -1,0 +1,424 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Stage 3 & 4 Stepper</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: same visual world as the Stage 2 Code Stepper (dark lab console). Sticky step tabs; each step = question -> rule -> code -> result -> verdict. */
+:root{color-scheme:dark;--ink:#060a13;--panel:#0c1322;--panel2:#111b30;--line:#1e2a44;--text:#e9eef8;--muted:#97a3bd;--dim:#5f6c88;
+--amber:#f4a748;--amber-soft:rgba(244,167,72,.15);--sky:#4ea3f2;--sky-soft:rgba(78,163,242,.15);--good:#5dd39e;--good-soft:rgba(93,211,158,.1);--warn:#f2c14e;--bad:#f07878;--bad-soft:rgba(240,120,120,.1);
+--display:"Archivo","Helvetica Neue",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.55;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:800;line-height:1.1}
+h2{font-size:clamp(1.25rem,2.6vw,1.6rem);font-weight:800}
+h3{font-size:1.02rem;font-weight:700}
+p{margin:0}
+code,.mono{font-family:var(--mono);font-size:.86em}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.top{padding-block:30px 12px;display:grid;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sub{color:var(--muted);max-width:78ch}
+.sub b{color:var(--text)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding-block:10px;position:sticky;top:env(safe-area-inset-top,0px);background:color-mix(in srgb,var(--ink) 94%,transparent);backdrop-filter:blur(6px);z-index:5;border-bottom:1px solid var(--line)}
+.tab{font-family:var(--mono);font-size:.74rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+.tab.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.tab .st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--dim)}
+.tab .st.g{background:var(--good)}.tab .st.b{background:var(--bad)}.tab .st.w{background:var(--warn)}.tab .st.s{background:var(--sky)}
+.tab.on .st{outline:1px solid var(--ink)}
+.sep{width:1px;background:var(--line);margin:0 4px}
+main{display:grid;gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;display:grid;gap:12px;align-content:start}
+.cardh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.g{border-color:var(--good);color:var(--good)}.pill.a{border-color:var(--amber);color:var(--amber)}.pill.b{border-color:var(--sky);color:var(--sky)}.pill.r{border-color:var(--bad);color:var(--bad)}.pill.w{border-color:var(--warn);color:var(--warn)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid21{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:960px){.grid2,.grid21{grid-template-columns:minmax(0,1fr)}}
+.q{font-family:var(--display);font-size:1.15rem;font-weight:700;line-height:1.3}
+.lead{color:var(--muted);max-width:75ch}
+.rule{border:1px dashed var(--sky);border-radius:10px;padding:10px 12px;background:var(--sky-soft);font-size:.92rem;display:grid;gap:4px}
+.rule .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sky)}
+.verdict{padding:10px 14px;border-left:3px solid var(--good);background:var(--good-soft);border-radius:6px;font-size:.95rem}
+.verdict.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.verdict.mid{border-left-color:var(--warn);background:rgba(242,193,78,.08)}
+.verdict b{font-family:var(--mono);font-size:.8rem;letter-spacing:.06em}
+.say{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:.95rem}
+.say .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:4px}
+.note{font-size:.86rem;color:var(--muted);border-left:2px solid var(--warn);padding-left:10px}
+/* code stepper */
+.code{background:#0a0f1c;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.code .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.code .bar i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lines{overflow-x:auto;padding:6px 0;font-family:var(--mono);font-size:.76rem;line-height:1.75}
+.ln{display:flex;cursor:pointer;white-space:pre;padding-right:14px;border-left:3px solid transparent;width:max-content;min-width:100%}
+.ln:hover{background:rgba(255,255,255,.04)}
+.ln .n{flex:0 0 34px;text-align:right;color:var(--dim);padding-right:10px;user-select:none}
+.ln.hl{background:rgba(244,167,72,.16);border-left-color:var(--amber)}
+.ln.seen .n{color:var(--good)}
+.kw{color:#c792ea}.s{color:#c3e88d}.nu{color:#f78c6c}.cm{color:#5f6c88;font-style:italic}
+.expl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:.94rem;min-height:72px}
+.expl .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--good);display:block;margin-bottom:4px}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:.74rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+.btn:hover{border-color:var(--dim)}.btn.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.cnt{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+/* tables + charts */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:400;background:var(--panel2)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.win td{background:rgba(93,211,158,.08)}
+tr.lose td{background:rgba(240,120,120,.07)}
+td.up{color:var(--good)}td.dn{color:var(--bad)}
+.chart{display:grid;gap:6px}
+.chart .cap{font-size:.8rem;color:var(--dim)}
+.brow{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 64px;gap:8px;align-items:center;font-family:var(--mono);font-size:.74rem}
+.brow .lab{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .track{height:16px;background:#16223a;border-radius:4px;position:relative;overflow:hidden}
+.brow .fill{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.brow .val{text-align:right;font-variant-numeric:tabular-nums}
+.grp{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:6px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);display:grid;gap:2px}
+.tile .v{font-family:var(--display);font-weight:800;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.tile .l{font-size:.82rem;color:var(--muted)}
+.tile.g .v{color:var(--good)}.tile.r .v{color:var(--bad)}.tile.a .v{color:var(--amber)}.tile.s .v{color:var(--sky)}
+/* story */
+.flow{display:grid;gap:10px}
+.fs{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2)}
+.fs:hover{border-color:var(--dim)}
+.fs .dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;color:var(--ink)}
+.fs .dot.g{background:var(--good)}.fs .dot.b{background:var(--bad)}.fs .dot.s{background:var(--sky)}.fs .dot.w{background:var(--warn)}
+.fs .t{font-weight:600}.fs .d{font-size:.9rem;color:var(--muted)}
+/* questions */
+.qa{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.qc{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:6px;align-content:start}
+.qc .qn{font-family:var(--mono);font-size:.68rem;color:var(--sky)}
+.qc .qt{font-weight:600}
+.qc .ans{display:none;color:var(--muted);font-size:.9rem;border-top:1px dashed var(--line);padding-top:8px}
+.qc.open .ans{display:block}.qc.open{border-color:var(--good)}
+.hint{font-family:var(--mono);font-size:.7rem;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <span class="eyebrow">AIRE410 · Brain Tumor MRI · Stage 3 final test + Stage 4 gaps</span>
+  <h1>Stage 3 &amp; 4 Stepper</h1>
+  <p class="sub">Every step in the order we ran it: <b>the question</b>, <b>the rule fixed before running</b>, <b>the key code</b> (click a line for a plain explanation), <b>the result</b>, and <b>what to say to the doctor</b>. All numbers are <b>real</b>, from your own runs (mean of 3 seeds unless it says otherwise). Notebook: <code>Shahd_stage4_gaps.ipynb</code>; results in <code>brisc/stage4/</code>.</p>
+</header>
+<nav class="tabs" id="tabs" aria-label="Steps"></nav>
+<main id="main"></main>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function hlPy(src){
+  // tiny Python highlighter: comments, strings, numbers, keywords
+  let out="",i=0;const kw=/^(import|from|def|return|for|in|if|else|elif|not|and|or|as|with|class|lambda|None|True|False|raise|continue|del)\b/;
+  while(i<src.length){const r=src.slice(i);let m;
+    if(r[0]==="#"){out+='<span class="cm">'+esc(r)+'</span>';break;}
+    if((m=r.match(/^(f?"[^"]*"|f?'[^']*')/))){out+='<span class="s">'+esc(m[0])+'</span>';i+=m[0].length;continue;}
+    if((m=r.match(/^\d+(\.\d+)?(e-?\d+)?/))&&!/[A-Za-z_]/.test(src[i-1]||"")){out+='<span class="nu">'+m[0]+'</span>';i+=m[0].length;continue;}
+    if((m=r.match(kw))&&!/[A-Za-z_]/.test(src[i-1]||"")){out+='<span class="kw">'+m[0]+'</span>';i+=m[0].length;continue;}
+    out+=esc(r[0]);i++;}
+  return out;}
+
+/* ---------- charts ---------- */
+const COL={plain:"var(--sky)",E1:"var(--good)",E2:"#8fd3b5",F:"var(--warn)",guided:"var(--bad)",resnet:"#b39ddb",hybrid:"#7fb3e8"};
+function bars(rows,opt){opt=opt||{};const lo=opt.lo??0,hi=opt.hi??1,fmt=opt.fmt||(v=>(v*100).toFixed(1)+"%");
+  let h='<div class="chart">';
+  rows.forEach(r=>{if(r.grp){h+='<div class="grp">'+r.grp+'</div>';return;}
+    const w=Math.max(0,Math.min(1,(r.v-lo)/(hi-lo)))*100;
+    h+='<div class="brow"><span class="lab" title="'+esc(r.l)+'">'+esc(r.l)+'</span><span class="track"><span class="fill" style="width:'+w+'%;background:'+(r.c||"var(--sky)")+'"></span></span><span class="val">'+fmt(r.v)+'</span></div>';});
+  if(opt.cap)h+='<p class="cap">'+opt.cap+'</p>';
+  return h+'</div>';}
+function table(head,rows,cls){return '<div class="tbl"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+
+  rows.map((r,i)=>'<tr class="'+((cls&&cls[i])||"")+'">'+r.map((c,j)=>'<td'+(j>0&&/^[−\-+.\d]/.test(String(c))?' class="num"':'')+'>'+c+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
+
+/* ---------- step data ---------- */
+const STEPS=[
+{id:"story",tab:"STORY",st:"s",title:"The whole story in one page",render:renderStory},
+
+{id:"s3",tab:"S3 FINAL TEST",st:"g",title:"Stage 3: the final test, opened once",
+ q:"How good is the final model on pictures it never saw, and on a different hospital?",
+ lead:"Stage 2 chose the model on validation only. Stage 3 opened the sealed test once for plain ConvNeXt-Tiny and ResNet50V2 (3 seeds each), on three sets: all 1,000 BRISC test pictures, the 865 left after removing near copies of training pictures, and 2,498 BDNeuro pictures from a hospital in Bangladesh that are not in BRISC.",
+ rule:"Duplicate-free subset and the BDNeuro list were fixed BEFORE opening the test (16×16 dHash, a picture counts as a copy if it is 20 bits or less from a training picture). CONFIRM_OPEN_TEST switch, so the test cannot be opened by accident.",
+ code:{name:"Shahd_final_test.ipynb (key lines)",lines:[
+  ["CONFIRM_OPEN_TEST = True   # the test is opened once, on purpose","A safety switch. The cell that reads the test pictures stops with an error unless this is True, so nobody opens the test by mistake while still tuning."],
+  ["keep = pd.read_csv(BRISC + \"test_clean_subset.csv\")[\"keep\"].values","865 True/False flags, one per test picture. False = this picture is a near copy (20 bits or less) of a training or validation picture. Made before the test was opened."],
+  ["ext = pd.read_csv(BRISC + \"bdneuro_external.csv\")","The 2,498 BDNeuro pictures that are more than 20 bits from every BRISC picture. 2,813 BDNeuro files were byte-for-byte copies of BRISC files and are left out."],
+  ["probs = model.predict(ds, verbose=0)","4 probabilities per picture (glioma, meningioma, no_tumor, pituitary). Saved to results/final_probs_*.npy so every later check uses the same predictions."],
+  ["acc_865 = (pred[keep] == y[keep]).mean()","Accuracy on the 865 clean pictures only. If the leak had inflated the score, this number would be much lower than the 1,000-picture score."],
+  ["mcnemar([[0, b], [c, 0]], exact=True).pvalue","Paired test on the SAME pictures: b = ConvNeXt right and ResNet wrong, c = the opposite. p < 0.05 means the difference is real, not luck."]]},
+ result:()=>table(["model","BRISC 1,000","duplicate-free 865","BDNeuro 2,498"],[
+   ["plain ConvNeXt-Tiny","98.57% ± 0.55","98.34% ± 0.64","80.73% ± 2.49"],
+   ["ResNet50V2","98.63% ± 0.40","98.46% ± 0.48","77.41% ± 2.83"]])+
+   bars([{grp:"Accuracy, plain ConvNeXt-Tiny"},{l:"BRISC 1,000",v:.9857,c:COL.plain},{l:"BRISC 865 clean",v:.9834,c:COL.plain},{l:"BDNeuro (new hospital)",v:.8073,c:COL.bad||"var(--bad)"}],{lo:.5,hi:1,cap:"Axis starts at 50%. The drop to the new hospital is the real gap: about 18 points."})+
+   table(["detail (ConvNeXt)","value"],[["BRISC per seed","98.0 / 98.6 / 99.1%"],["BRISC ROC AUC","0.9993–0.9995"],["main BRISC error","glioma called meningioma (10 / 7 / 4)"],["BDNeuro per seed","78.1 / 81.1 / 83.0%"],["BDNeuro pituitary recall","0.54 / 0.66 / 0.53, mostly called no_tumor"],["McNemar vs ResNet, BRISC","tie (p .031 / .50 / .34)"],["McNemar vs ResNet, BDNeuro","seed-dependent; ConvNeXt better on the mean"]]),
+ verdict:["g","FINDING","The leak did not inflate our score (865 clean pictures: only 0.2 points lower). The real weakness is the new hospital: 98.6% falls to 80.7%, and pituitary is the worst class. Stage 4 is built to explain and fix this."],
+ sayit:"Our model is 98.6% on BRISC and still 98.3% after removing near copies, so the leak did not inflate it. On a different hospital it drops to 80.7%, mostly because it misses pituitary tumors. Stage 4 explains why and fixes part of it."},
+
+{id:"A",tab:"A ERASE",st:"w",title:"Step A: does the model use the tumor?",
+ q:"If we paint over the tumor, does the model still give the right answer?",
+ lead:"Three changes to every tumor picture in the BRISC test: tumor erased (painted over with nearby brain), a random patch of the same size and shape erased somewhere else (control), and tumor only (everything else black). Same idea as Octavian 2026, on our ConvNeXt.",
+ rule:"Uses the saved plain_final_s1-3 models, no training. If 'tumor erased' stays right about as often as 'random patch erased', the model does not need the tumor.",
+ code:{name:"Cells 4–8",lines:[
+  ["m = cv2.dilate(m.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0","Grow the tumor mask by 3 pixels on every side, so the tumor edge is erased too."],
+  ["return cv2.inpaint(img, m.astype(np.uint8), 5, cv2.INPAINT_TELEA)","OpenCV fills the hole from the surrounding pixels (Telea method), so the picture still looks like brain, not a black hole."],
+  ["m2 = np.zeros_like(m); m2[y2, x2] = True","The control: the same tumor shape moved to a random place inside the brain. Same size, same shape, only the place is different."],
+  ["right & (info[\"tumor_label\"].values == c)","Only pictures the model got right BEFORE the change are counted, so 'still correct' is a fair share."],
+  ["cam = np.maximum(np.einsum(\"nhwc,nc->nhw\", feats, W[:, y].T), 0)","Class heat map (CAM): the 7×7×768 features times the Dense weights of the true class. Exact for GlobalAveragePooling + Dense."]]},
+ result:()=>table(["change","glioma","meningioma","pituitary"],[
+   ["random patch erased (control)",".994",".998","1.000"],["tumor erased",".977",".538",".990"],["tumor only (rest black)",".947",".253",".000"]],["","lose",""])+
+   bars([{grp:"Still correct after the TUMOR is erased"},{l:"glioma",v:.977,c:"var(--warn)"},{l:"meningioma",v:.538,c:"var(--good)"},{l:"pituitary",v:.990,c:"var(--bad)"}],{cap:"Pituitary stays right 99% of the time with no tumor in the picture. Meningioma drops to 54%: it really uses the tumor."})+
+   table(["heat map inside the tumor","heat inside","tumor area (chance)"],[["glioma",".040",".02"],["meningioma",".105",".03"],["pituitary",".015",".01"]]),
+ verdict:["mid","SHORTCUT FOUND","Same as Octavian's ResNet50 (pituitary 1.00): our ConvNeXt says pituitary without the tumor, and the tumor alone is never enough. Meningioma is the honest class."],
+ sayit:"When we erase the tumor, the model still says pituitary 99% of the time. So for pituitary it is using something other than the tumor. Meningioma is different: it drops to 54%, so it really looks at the tumor."},
+
+{id:"B",tab:"B GUIDED",st:"b",title:"Step B: force the model to look inside the tumor",
+ q:"If we punish the model for looking outside the tumor during training, does it do better on the new hospital?",
+ lead:"Same model and recipe plus one change: an extra loss = the share of the heat map that falls outside the tumor (7×7 grid), times lam. This is the idea behind LARA-ConvNeXt and TG-SSPANet; none of them tested a new hospital.",
+ rule:"lam chosen on VALIDATION only (0.1 / 0.3 / 1.0 / 3.0, seed 1): the lowest pituitary+glioma 'still correct after erasing' among runs with at least 733/744 val correct. Success = BDNeuro up on the 3-seed mean AND McNemar p < 0.05 on 2 of 3 seeds AND BRISC drops 0.5 points or less.",
+ code:{name:"Cells 9–14",lines:[
+  ["grid = tf.nn.max_pool2d(mask[None], 32, 32, \"VALID\")[0, :, :, 0]","Shrink the 224×224 tumor mask to the same 7×7 grid as the features: a block is 1 if any of its 32×32 pixels touches the tumor."],
+  ["cam = tf.nn.relu(tf.einsum(\"bhwc,bc->bhw\", feats, w))","The heat map of the true class for each picture in the batch, built inside training so it can be punished."],
+  ["out = tf.reduce_sum(cam * (1 - grid), [1, 2]) / (tf.reduce_sum(cam, [1, 2]) + 1e-6)","Share of the heat that falls OUTSIDE the tumor (0 = all heat on the tumor, 1 = none)."],
+  ["loss = ce + self.lam * out","Normal cross-entropy plus lam times the outside share. no_tumor pictures get no extra loss."],
+  ["plain = to_plain(model)","Copy the trained weights into the normal plain model, so the final model has the same size and speed as plain_final."]]},
+ result:()=>table(["lam (seed 1)","val correct","erased still correct (glioma+pituitary)"],[["0.1","737","0.955 ← chosen"],["0.3","736","0.977"],["1.0","733","0.959"],["3.0","732 (below 733, excluded)","0.976"]],["win","","",""])+
+   table(["","plain","guided (lam 0.1)"],[["BRISC 1,000","98.57%","99.23%"],["duplicate-free 865","98.34%","99.11%"],["BDNeuro","80.73%","78.08%"],["BDNeuro macro F1",".769",".719"],["BDNeuro pituitary recall",".577",".372"],["pituitary still correct, tumor erased",".990",".969"]],["","","lose","lose","lose",""])+
+   bars([{grp:"BDNeuro accuracy"},{l:"plain",v:.8073,c:COL.plain},{l:"guided",v:.7808,c:COL.guided}],{lo:.6,hi:.9,cap:"Axis 60–90%. McNemar per seed: guided better on seed 1 (163 vs 99), worse on seeds 2 and 3 (68 vs 189, 66 vs 208)."}),
+ verdict:["bad","FAIL (by the rule)","Guided training raised BRISC but LOWERED the new hospital, and pituitary got much worse (.58 → .37). Moving the heat map is not the same as removing the shortcut."],
+ sayit:"We tried the published fix: punish the model for looking outside the tumor. It looks better on BRISC, 99.2%, but on the new hospital it gets worse, 78.1%, and pituitary falls to 37%. No paper had tested this fix on a second hospital."},
+
+{id:"C",tab:"C WHERE",st:"w",title:"Step C: what does 'pituitary' use?",
+ q:"If not the tumor, is it the area around it, or the position in the picture?",
+ lead:"C1 erases the tumor plus a ring of 16 or 32 pixels around it, compared with a random patch of the same size. C2 shifts the whole picture or zooms it. C3 asks where the missed BDNeuro pituitary pictures go.",
+ rule:"'Area around the tumor is the cue' = pituitary still-correct at least 0.30 below its same-size random patch at some ring ≤ 32 px. 'Position is the cue' = at a 40 px shift or a zoom, pituitary recall drops at least 10 points more than the other classes.",
+ code:{name:"Cell 15",lines:[
+  ["m = cv2.dilate(m.astype(np.uint8), np.ones((2 * grow + 1, 2 * grow + 1), np.uint8)) > 0","Grow the mask by 'grow' pixels (16 or 32) to erase a ring around the tumor too."],
+  ["out[:, yd, xd] = X[:, ys, xs]","Shift every picture by dy, dx pixels; the empty edge stays black."],
+  ["big = cv2.resize(img, (n, n), interpolation=cv2.INTER_LINEAR)","Zoom: 0.85 makes the brain smaller (black frame around it), 1.15 makes it bigger (edges cut off)."],
+  ["rows.append([kind, s, c, int(sel.sum())] + [(p[sel] == j).mean() for j in range(4)])","For each true class in BDNeuro, what share was predicted as each of the 4 classes (a confusion row)."]]},
+ result:()=>table(["pituitary, plain","tumor + ring erased","same-size random patch"],[["ring 0 px (n 297)",".990",".999"],["ring 16 px (n 264)",".957",".975"],["ring 32 px (n 26, small)",".974","1.000"]])+
+   table(["zoom / shift","plain pituitary recall","guided pituitary recall"],[["none",".991",".990"],["zoom 0.85",".917",".853"],["zoom 1.15",".968",".864"],["shift 40 px (worst)",".978",".949"]])+
+   bars([{grp:"Missed BDNeuro pituitary pictures are called…"},{l:"no_tumor (plain)",v:.276,c:COL.plain},{l:"no_tumor (guided)",v:.469,c:COL.guided},{l:"meningioma (plain)",v:.120,c:COL.plain}],{cap:"Share of ALL BDNeuro pituitary pictures."}),
+ verdict:["mid","NEITHER","The cue is not the ring around the tumor (16 px ring still .957) and not the position (no extra pituitary drop). It is spread over the whole picture. Next guess: picture style or source."],
+ sayit:"Even with the tumor and a ring around it erased, the model still says pituitary 96% of the time, and shifting the picture does not change it. So the cue is not one place in the picture; it is something about the whole picture."},
+
+{id:"D",tab:"D STYLE",st:"g",title:"Step D: is it the picture style?",
+ q:"Can a classifier that sees no anatomy at all (only size, brightness, black border, file size) tell the classes apart?",
+ lead:"A small RandomForest is trained on BRISC using only 'picture facts': width, height, file size, mean and spread of brightness, percentiles, share of black and white pixels, colour, file mode. Then the same classifier is tested on BDNeuro. ResNet50V2 is also put through the erase test.",
+ rule:"'Style shortcut' = facts-only pituitary AUC ≥ 0.85 on BRISC test, AND a drop of ≥ 0.15 on BDNeuro. 'Data problem, not model problem' = ResNet50V2 also keeps pituitary ≥ 0.90 after erasing.",
+ code:{name:"Cell 16",lines:[
+  ["return {\"width\": w, \"height\": h, \"aspect\": w / h, \"file_kb\": os.path.getsize(path) / 1024,","Picture facts only. Nothing here can see a tumor."],
+  ["\"black_share\": (g < 10).mean(), \"white_share\": (g > 245).mean(),","Share of almost-black and almost-white pixels: how much black border the picture has."],
+  ["rf = RandomForestClassifier(n_estimators=300, min_samples_leaf=3, random_state=0, n_jobs=-1).fit(F[tr], y_all4[tr])","300 decision trees trained on BRISC TRAIN facts only."],
+  ["roc_auc_score(y_bd4 == k, pb[:, k])","How well the facts separate class k from the rest on BDNeuro (0.5 = chance, 1.0 = perfect)."]]},
+ result:()=>table(["facts-only classifier","BRISC test","BDNeuro"],[["accuracy","75.6%","25.7% (chance)"],["pituitary AUC",".956",".726"],["no_tumor AUC",".997",".531"],["glioma AUC",".895",".772"]],["","","win",""])+
+   bars([{grp:"Black border share (mean) in BRISC"},{l:"glioma",v:.52,c:"var(--dim)"},{l:"meningioma",v:.46,c:"var(--dim)"},{l:"no_tumor",v:.42,c:"var(--dim)"},{l:"pituitary",v:.31,c:"var(--amber)"}],{fmt:v=>v.toFixed(2),cap:"Pituitary pictures are framed tighter (less black). Most used facts: file size, black share, brightness spread, height."})+
+   table(["ResNet50V2, tumor erased","still correct"],[["glioma",".929"],["meningioma",".620"],["pituitary",".975"]]),
+ verdict:["g","STYLE SHORTCUT CONFIRMED","With no anatomy, BRISC classes are 75.6% predictable; on BDNeuro the same facts are worth nothing (25.7%). ResNet50V2 has the same pituitary behaviour, so the problem is in the BRISC data, not in one model. Octavian also found the BRISC metadata shortcut (72.2%); the BDNeuro collapse is our addition."],
+ sayit:"A classifier that cannot see anatomy at all gets 75.6% on BRISC, just from file size, brightness and black border. On the new hospital it falls to chance. That proves BRISC classes come with a style fingerprint, and models learn it."},
+
+{id:"E",tab:"E FIX",st:"g",title:"Step E: remove the style, then train",
+ q:"If every picture looks the same style, and training randomly changes the style, does the new hospital improve?",
+ lead:"E1 = clean input: crop to the brain, grey, 224, brightness stretched to the same range, for train, val, test and BDNeuro alike; training adds random gamma, contrast, brightness, lower resolution and noise, plus flip. E2 = E1 plus 600 pituitary pictures with the tumor erased, labelled no_tumor (with a same-size random-patch control for every class).",
+ rule:"Same success rule as Step B, fixed before training: BDNeuro up on the 3-seed mean AND McNemar p < 0.05 on 2 of 3 seeds AND BRISC drops ≤ 0.5 points. Scored ONCE in Cell 18. No choosing on BDNeuro.",
+ code:{name:"Cells 17–18",lines:[
+  ["x, y, w, h = cv2.boundingRect(max(cnts, key=cv2.contourArea))","Find the biggest bright shape (the head) and its box, so the black border can be cut away."],
+  ["lo, hi = np.percentile(brain, 1), np.percentile(g, 99.5)","Every picture is stretched so its darkest 1% of brain is 0 and its brightest 0.5% is 255. Same brightness range for every hospital."],
+  ["x = tf.pow(x, tf.random.uniform((), 0.7, 1.5))","Random gamma: makes the picture darker or brighter in a curved way, different every time."],
+  ["x = tf.cond(tf.random.uniform(()) < 0.5, lambda: tf.image.resize(tf.image.resize(x, (s, s)), (224, 224)), lambda: x)","Half the time: shrink then enlarge, so the picture looks like a lower-resolution scanner."],
+  ["x = x + tf.random.normal(tf.shape(x), 0, tf.random.uniform((), 0, 0.03))","Random noise of a random strength."],
+  ["return (X_tr[i], y_tr[i]) if i < N_TR else (X_cf[i - N_TR], y_cf[i - N_TR])","Reads one picture by number from the saved arrays, so the data is not copied again in memory (this fixed the RAM crashes)."]]},
+ result:()=>table(["","plain","E1","E2"],[["BRISC 1,000","98.57%","98.60%","98.40%"],["duplicate-free 865","98.34%","98.38%","98.19%"],["BDNeuro","80.73%","<b>85.33%</b>","83.52%"],["BDNeuro macro F1",".769",".827",".810"],["BDNeuro pituitary recall",".577","<b>.863</b>",".821"],["BDNeuro no_tumor recall",".896",".816",".775"],["pituitary still correct, tumor erased",".990",".985",".012"]],["","","win","","win","lose",""])+
+   bars([{grp:"BDNeuro accuracy"},{l:"plain",v:.8073,c:COL.plain},{l:"E1",v:.8533,c:COL.E1},{l:"E2",v:.8352,c:COL.E2}],{lo:.6,hi:.9,cap:"Axis 60–90%. McNemar E1 vs plain: 326 vs 113 (p<.0001), 243 vs 68 (p<.0001), 178 vs 221 (p=.035, E1 worse on seed 3)."}),
+ verdict:["g","PASS (E1 and E2)","E1: new hospital +4.6 points, pituitary .58 → .86, BRISC unchanged. E1 still says pituitary without the tumor (.985), so that behaviour was not what hurt the new hospital. E2 removes it (.012) but is not better than E1. Cost: no_tumor recall drops (.90 → .82), and one seed of each arm is worse than plain."],
+ sayit:"We made every picture the same style and trained with random style changes. On the new hospital accuracy went from 80.7% to 85.3%, and pituitary from 58% to 86%, with no loss on BRISC. It is significant on 2 of 3 seeds."},
+
+{id:"F",tab:"F WHICH",st:"g",title:"Step F: which part of E1 helped?",
+ q:"E1 changed two things at once. Was it the picture cleaning, or the random style changes?",
+ lead:"F = clean pictures + flip only, no random style changes. Everything else is the same as E1 (model, recipe, seeds 1–3).",
+ rule:"share = (F − plain) / (E1 − plain) on the BDNeuro mean. share ≥ 0.67 → cleaning is the main fix; share ≤ 0.33 → the style changes are the main fix; in between → both. Rough with 3 seeds.",
+ code:{name:"Cell 20",lines:[
+  ["return tf.image.random_flip_left_right(x), y","The only change in F's training: a left-right flip. No gamma, contrast, blur or noise."],
+  ["model, ha, hb = train_e(make_train_f(N_TR, seed), val_ds_e)","Same training function as E1, so the ONLY difference is the style changes."],
+  ["share = (m[\"F\"] - m[\"plain\"]) / (m[\"E1\"] - m[\"plain\"])","How much of E1's gain F keeps. 1 = all of it, 0 = none, negative = F is even worse than plain."]]},
+ result:()=>table(["","plain","F (clean only)","E1 (clean + style)"],[["BRISC 1,000","98.57%","<b>98.80%</b>","98.60%"],["BDNeuro","80.73%","77.25%","<b>85.33%</b>"],["BDNeuro pituitary recall",".577",".547",".863"]],["","",""])+
+   bars([{grp:"BDNeuro accuracy"},{l:"plain",v:.8073,c:COL.plain},{l:"F clean only",v:.7725,c:COL.F},{l:"E1 clean + style",v:.8533,c:COL.E1}],{lo:.6,hi:.9,cap:"share = −0.76. McNemar F vs E1: E1 better on all 3 seeds (p < .0001)."}),
+ verdict:["g","THE STYLE CHANGES ARE THE FIX","Cleaning alone gives the best BRISC score but no gain on the new hospital. The random style changes are what make the model work on a new hospital. Not tested: style changes on uncleaned pictures (one line in the limitations)."],
+ sayit:"Cleaning the pictures alone did not help the new hospital. The gain comes from training with random brightness, contrast, blur and noise, so the model stops relying on how one hospital's pictures look."},
+
+{id:"G23",tab:"GAP 2+3",st:"g",title:"Gap 2 (planes) and Gap 3 (rotation)",
+ q:"Is the model weak on one MRI direction? Does it break when the picture is tilted?",
+ lead:"No training. Gap 2: accuracy on axial, coronal and sagittal pictures separately. Gap 3: every BRISC test and BDNeuro picture rotated by ±10, ±20, ±30 degrees (corners filled black). plain sees raw pictures, E1 sees clean pictures, as each was trained.",
+ rule:"Plane weakness = one plane 3+ points below the model's overall accuracy. Rotation hurts = 5+ points lost at 20°. E1 is steadier = E1 loses less than plain at 20° on BOTH BRISC and BDNeuro.",
+ code:{name:"Cell 19",lines:[
+  ["plane = test_g[\"path\"].map(lambda p: os.path.splitext(os.path.basename(p))[0].split(\"_\")[4]).values","The plane is in the BRISC file name: ax, co or sa."],
+  ["M = cv2.getRotationMatrix2D((112, 112), deg, 1.0)","A rotation around the picture centre by 'deg' degrees, no zoom."],
+  ["cv2.warpAffine(x, M, (224, 224), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0))","Apply the rotation; the corners that come in are black."]]},
+ result:()=>table(["plane (BRISC test)","plain","E1"],[["axial (398)","99.33%","99.25%"],["coronal (305)","98.47%","98.25%"],["sagittal (297)","98.09%","98.09%"]])+
+   table(["accuracy lost at","10°","20°","30°"],[["plain, BRISC","0.7","1.4","2.7"],["E1, BRISC","0.2","0.6","1.9"],["plain, BDNeuro","5.0","4.5","3.2"],["E1, BDNeuro","−0.2","0.2","1.1"]],["","win","","win"])+
+   bars([{grp:"BDNeuro pituitary recall vs tilt"},{l:"plain 0°",v:.577,c:COL.plain},{l:"plain 10°",v:.422,c:COL.plain},{l:"E1 0°",v:.863,c:COL.E1},{l:"E1 10°",v:.816,c:COL.E1},{l:"E1 30°",v:.684,c:COL.E1}])+
+   table(["direction never seen in training (seed 1)","plain","E1"],[["axial","66.3% (−32.7)","54.0% (−45.7)"],["coronal","90.8% (−7.5)","90.2% (−8.5)"],["sagittal","77.1% (−19.9)","90.9% (−7.1)"]],["lose","",""]),
+ verdict:["g","NO PLANE SHORTCUT · E1 STEADIER · EVERY PLANE NEEDED","All planes within 0.6 points: no plane shortcut. Rotation does not break either model, and E1 holds up better on both sets. Leave-one-plane-out (Cell 26): a direction missing from training costs 7–46 points for both models; E1 is better only on sagittal, so it does not fix viewing direction. Caveat: rotation adds black corners, a BRISC style cue."],
+ sayit:"The model is equally good on all three MRI directions, and the cleaned model barely moves when we tilt the pictures. But if a direction is missing from training, both models fail on it, so every direction must be in the training data."},
+
+{id:"LON",tab:"LONDON",st:"g",title:"A third hospital: London pituitary scans",
+ q:"Does the E1 fix hold on a hospital we never looked at?",
+ lead:"136 pituitary patients from the National Hospital for Neurology and Neurosurgery, London (Pandit et al., Scientific Data 2025, CC BY): 3D contrast T1 at 0.5 mm with tumor masks. We read only each T1 scan and its mask from the 47 GB archive and cut one slice per direction at the largest tumor area: 408 pictures, 136 per direction.",
+ rule:"R1: E1 pituitary recall above plain on the 3-seed mean AND McNemar p < 0.05 on 2 of 3 seeds. R2: shortcut carries over = plain still-correct after erasing ≥ 0.90. R3: plane weakness = a plane 10+ points below the mean. Scored once.",
+ code:{name:"Cells 24–25",lines:[
+  ["z.extract(f\"{pid}_T1.nii.gz\", \"/content/pit_tmp\"); z.extract(mname, \"/content/pit_tmp\")","Reads just two files per patient from the 47 GB zip on figshare (partial download), so the whole archive is never stored."],
+  ["mk = resample_from_to(mk, t1, order=0)","Some masks were saved on a different grid; this maps the mask onto the scan's grid (nearest, so it stays 0/1)."],
+  ["area = m.sum(axis=tuple(i for i in range(3) if i != ax)); k = int(np.argmax(area))","For each direction, find the slice where the tumor is largest."],
+  ["np.savez(out, p0=predict_chunks(model, X0), p1=predict_chunks(model, X1), p2=predict_chunks(model, X2), ok2=ok2)","Predictions on the original, tumor-erased and random-patch pictures, saved per model so a crash loses nothing."]]},
+ result:()=>bars([{grp:"London pituitary recall (3 seeds)"},{l:"plain",v:.054,c:COL.plain},{l:"ResNet50V2",v:.056,c:COL.resnet},{l:"guided",v:.039,c:COL.guided},{l:"F clean only",v:.097,c:COL.F},{l:"E1 clean + style",v:.576,c:COL.E1},{l:"E2",v:.628,c:COL.E2}],{cap:"McNemar E1 vs plain: 152 vs 4, 224 vs 3, 270 vs 0 (p < .0001 every seed)."})+
+   table(["","plain","E1"],[["axial / coronal / sagittal",".071 / .017 / .074",".627 / .613 / .488"],["still pituitary with tumor erased",".407 (few to test)",".652 (random patch .928)"],["missed pictures called no_tumor",".73",".68"]]),
+ verdict:["g","R1 MET STRONGLY","The original model finds about 1 pituitary tumor in 20 at a hospital it never saw; E1 finds about 6 in 10. Clean pictures alone (F) find 1 in 10, so the style changes are the fix again. Caveats: pituitary only (no false-alarm measure); slices we rendered from 3D research scans."],
+ sayit:"On a third hospital in London that we never looked at, the original model found only 5% of pituitary tumors; our style-fixed model found 58%, on every seed."},
+
+{id:"cost",tab:"COST",st:"s",title:"Model cost: size, compute, speed",
+ q:"Does any of this make the model bigger or slower?",
+ lead:"Measured on a Colab T4 GPU. FLOPs are counted by the TensorFlow profiler for one 224×224 picture (1 multiply-add = 2 FLOPs).",
+ rule:"Doctor's advice: a FLOPS / parameter / time table can give an edge.",
+ code:{name:"Cell 22",lines:[
+  ["return profile(graph, options=ProfileOptionBuilder.float_operation()).total_float_ops","Counts every floating-point operation in the model's graph for one picture."],
+  ["return (time.time() - start) / (repeats * batch) * 1000","Milliseconds per picture, averaged over several batches after a warm-up call."]]},
+ result:()=>table(["model","params","GFLOPs / picture","ms / picture (batch 32)","file"],[["plain ConvNeXt-Tiny (= E1)","27.8 M","8.78","6.4","250 MB"],["hybrid ConvNeXt-Tiny + attention","28.6 M","8.86","5.8","260 MB"],["ResNet50V2","23.6 M","6.99","4.4","224 MB"]])+
+   '<div class="tiles"><div class="tile g"><span class="v">+0 ms</span><span class="l">E1 picture cleaning: 3.8 ms on CPU vs 4.5 ms for the plain resize</span></div><div class="tile s"><span class="v">+2.8%</span><span class="l">params added by the attention block (0.79 M), for no accuracy gain</span></div></div>',
+ verdict:["g","FREE","E1 uses the same network as plain_final, so the new-hospital gain costs nothing at run time. ConvNeXt 8.78 GFLOPs = 4.39 G multiply-adds, matching the published 4.5."],
+ sayit:"The fix costs nothing: same network, same 27.8 million parameters, and the picture cleaning is as fast as a normal resize."},
+
+{id:"oct",tab:"OCTAVIAN",st:"s",title:"Benchmark: Octavian 2026",
+ q:"How do our results compare with the closest paper?",
+ lead:"Octavian 2026 audited ResNet50, DenseNet121 and EfficientNet-B0 on BRISC (3 seeds each). Their numbers are from their public result tables (github.com/fix-44/brisc-causal-audit).",
+ rule:"Doctor's advice: use their results as a benchmark and use their ideas, not their code.",
+ code:null,
+ result:()=>table(["","Octavian","ours"],[["BRISC accuracy","98.1–98.7% (3 CNNs)","98.6% (ConvNeXt-Tiny)"],["meningioma test pictures copied from training","98 of 306","102 of 306"],["pituitary still correct, tumor erased","1.000 (ResNet50) / .999","0.990 (ConvNeXt) / .975 (ResNet50V2)"],["meningioma still correct, tumor erased",".33–.61",".54 / .62"],["no-anatomy metadata classifier, BRISC","72.2%","75.6%"],["second hospital","none","BDNeuro, 2,498 new pictures"],["tries a fix","no","mask-guided (fails), style fix E1 (+4.6 points)"]],["","win","win","win","","",""]),
+ verdict:["g","SAME FINDINGS, PLUS A NEW HOSPITAL AND A FIX","Two teams, two frameworks, same results on BRISC. What only we show: the shortcut breaks on a new hospital, the published mask-guided fix makes it worse, and the style fix works (with an ablation)."],
+ sayit:"Our BRISC results match Octavian's: same accuracy, same duplicates, same pituitary shortcut. We go further: we test a second hospital, show the published fix hurts there, and give a fix that helps."},
+
+{id:"opt",tab:"OPTUNA",st:"g",title:"Optuna: are our settings already the best?",
+ q:"Would an automatic search find better training settings for E1?",
+ lead:"Optuna tries 10 settings (step-1 learning rate, fine-tune learning rate, dropout, share unlocked), judged on validation only, with a short schedule. Trial 0 is our hand-picked E1 setting.",
+ rule:"Switch only if the best trial beats trial 0 by 5+ validation pictures (our seed spread is 2–6). Validation is near the ceiling (733–739 of 744), so most differences will be noise.",
+ code:{name:"Cell 23",lines:[
+  ["lr_b = trial.suggest_float(\"lr_finetune\", 1e-4, 1e-3, log=True)","Optuna picks a fine-tune learning rate between 1e-4 and 1e-3, on a log scale."],
+  ["study.enqueue_trial({\"lr_step1\": 1e-3, \"lr_finetune\": 5e-4, \"dropout\": 0.3, \"unlock\": 0.25})","Trial 0 is forced to be our own E1 setting, so the comparison is fair."],
+  ["pruner=optuna.pruners.MedianPruner(n_startup_trials=4, n_warmup_steps=4)","Stops a trial early if it is worse than the median of earlier trials after 4 fine-tune epochs."]]},
+ result:()=>table(["trial (short schedule)","settings","val correct"],[["0 (ours)","1e-3, 5e-4, drop 0.30, 25%","732"],["2 (best)","8.2e-4, 7.8e-4, drop 0.49, 25%","737"],["3","1.1e-3, 8.4e-4, drop 0.13, 40%","733"],["1","1.1e-3, 5.2e-4, drop 0.34, 40%","730"],["4–8","stopped early (pruned)","—"]],["","win","","",""])+
+   table(["full schedule, 3 seeds","E1 (ours)","E1opt (Optuna)"],[["validation correct","736 / 734 / 733 (734.3)","729 / 734 / 733 (732.0)"],["BRISC 1,000","98.60%","98.07%"],["BDNeuro","85.33%","86.08%"]],["win","",""]),
+ verdict:["g","E1 STAYS","Trial 2 beat ours by 5 on the short schedule, so it was retrained on the full schedule with 3 seeds. There it scored 732.0 vs 734.3 on validation, below the +3 needed, so E1 stays the final model. The short-schedule gain was noise. 9 trials ran (trial 0 counted toward the 10)."],
+ sayit:"Optuna found a setting that looked 5 pictures better on a short run, but on the full run with 3 seeds it was not better, so our hand-tuned recipe was already near the best."},
+
+{id:"qa",tab:"DOCTOR Q&A",st:"s",title:"Questions the doctor may ask",render:renderQA}
+];
+
+/* ---------- story ---------- */
+function renderStory(){
+  const fl=[["s","S3","The test, opened once","98.6% on BRISC, 98.3% without near copies, but 80.7% on a new hospital. Pituitary is the weak class.","s3"],
+    ["w","A","Erase the tumor","Pituitary is still called pituitary 99% of the time with no tumor. A shortcut.","A"],
+    ["b","B","Force it to look at the tumor","The published fix. BRISC goes up, the new hospital goes DOWN (78.1%). Fail.","B"],
+    ["w","C","Where is the cue?","Not the ring around the tumor, not the position. It is the whole picture.","C"],
+    ["g","D","Picture style","A classifier with no anatomy gets 75.6% on BRISC and chance on BDNeuro. Style shortcut confirmed.","D"],
+    ["g","E","Remove the style","Clean pictures + random style changes: new hospital 85.3% (+4.6), pituitary .58 → .86, BRISC unchanged. Pass.","E"],
+    ["g","F","Which part?","The random style changes. Cleaning alone does not help.","F"],
+    ["g","2+3","Planes and rotation","No weak plane. E1 holds up better when tilted. A plane missing from training breaks both models.","G23"],
+    ["g","LDN","Third hospital, London","Pituitary found: original 5%, E1 58% (every seed significant).","LON"]];
+  return '<section class="card"><div class="cardh"><h2>The story</h2><span class="pill g">all steps done</span></div>'+
+   '<p class="lead">BRISC models score about 99%, but they learn the look of BRISC pictures, not only the tumor. On a different hospital that costs about 18 points, most of it on pituitary. The published fix (look inside the tumor) makes it worse. Training with random picture styles makes it better, at no extra cost.</p>'+
+   '<div class="tiles"><div class="tile s"><span class="v">98.6%</span><span class="l">BRISC test (all models about the same)</span></div><div class="tile r"><span class="v">80.7%</span><span class="l">new hospital, original model</span></div><div class="tile r"><span class="v">78.1%</span><span class="l">new hospital, mask-guided fix</span></div><div class="tile g"><span class="v">85.3%</span><span class="l">new hospital, our style fix (E1)</span></div><div class="tile a"><span class="v">.58 → .86</span><span class="l">pituitary recall on the new hospital</span></div><div class="tile g"><span class="v">5% → 58%</span><span class="l">pituitary found at a third hospital (London)</span></div></div>'+
+   '<div class="flow">'+fl.map(f=>'<div class="fs" data-go="'+f[4]+'" role="button" tabindex="0"><span class="dot '+f[0]+'">'+f[1]+'</span><div><div class="t">'+f[2]+'</div><div class="d">'+f[3]+'</div></div></div>').join("")+'</div>'+
+   '<p class="hint">Click a step to open it.</p></section>'+
+   '<section class="card"><div class="cardh"><h3>Limitations to say first</h3></div><div class="note">BDNeuro mistakes were studied in Steps C and D before the fix was designed (the model never trained on BDNeuro; scored once). Style changes on uncleaned pictures were not tested. 3 seeds per arm; one seed of E1 is worse than plain. no_tumor recall drops with E1 (.90 → .82). Rotation adds black corners, a BRISC style cue.</div></section>';
+}
+
+/* ---------- Q&A ---------- */
+const QA=[
+ ["Final model","Why did you drop the attention block?","On the final recipe, hybrid (737.3/744), plain ConvNeXt (736.0) and ResNet50V2 (736.7) tied on validation, McNemar p = 1.0 on every seed. Attention adds 0.79 M parameters for no gain, so the simpler model wins."],
+ ["Stage 3","98.6% is close to the BRISC paper. Why should I trust it?","We removed every test picture within 20 bits (16×16 dHash) of a training picture: 865 left, accuracy 98.3%, only 0.2 points lower. One third of the meningioma test (102 of 306) were near copies; Octavian found 98 independently."],
+ ["Stage 3","Why only 2,498 of 5,941 BDNeuro pictures?","2,813 BDNeuro files are byte-for-byte copies of BRISC files, and more are near copies. We kept only pictures more than 20 bits from every BRISC picture, so the external test is really new."],
+ ["Why 20 bits","Why a 16×16 hash and 20 bits, not 8×8 and 5?","8×8 at ≤5 bits flagged 651 of 1,000 test pictures: it only sees the round brain shape. 16×16 flagged 97 at ≤10. The count of near copies stops growing between 20 and 25 bits, and pairs checked by eye at 20 were real copies."],
+ ["Novelty","Octavian already erased tumors on BRISC. What is new?","We confirm his results on ConvNeXt, then go further: a second hospital, the mask-guided fix tested there (it fails), a style fix that works (+4.6 points, pituitary .58 → .86) and an ablation showing which part works."],
+ ["Step B","Why did the mask-guided loss fail?","It moved the heat map onto the tumor but did not remove the shortcut (pituitary still .97 after erasing). It made the model rely on BRISC more: BRISC up to 99.2%, new hospital down to 78.1%, pituitary to .37."],
+ ["Step D","How do you know it is a style shortcut and not anatomy?","A classifier that only sees file size, brightness and black border gets 75.6% on BRISC (chance is 25%) and 25.7% on BDNeuro. Facts without anatomy cannot be real medicine, and they do not carry over."],
+ ["Step E","Is the +4.6 points real or luck?","3 seeds; McNemar p < .0001 on seeds 1 and 2. Seed 3 is significantly worse than plain, so the gain is real on average but depends on the seed. The rule was fixed before training and BDNeuro was scored once."],
+ ["Step E","Did you tune anything on BDNeuro?","No. The model never trained on BDNeuro and no setting was chosen by its score. We did study BDNeuro mistakes in Steps C and D before designing the fix; that is in the limitations."],
+ ["Step E","E1 still says pituitary without the tumor. How can it be better?","The new-hospital gain came from removing style dependence, not from the erase behaviour. E2 removed the erase behaviour (.985 → .012) and was not better than E1. So 'pituitary without the tumor' is not what hurts the new hospital."],
+ ["Step F","Which part of E1 helped?","The random style changes. Clean pictures alone (F) got the best BRISC score but 77.3% on BDNeuro, worse than plain. E1 beat F on all 3 seeds."],
+ ["Gap 3","What does the rotation test show?","Neither model breaks (less than 5 points at 20°). E1 loses 0.2 points on BDNeuro at 20°, plain 4.5. Pituitary is the most tilt-sensitive class."],
+ ["London","Did you check the fix on a hospital you never looked at?","Yes: 136 London pituitary patients (3D scans with masks). The original model found 5% of the tumors, E1 58%; significant on every seed (152–270 vs 0–4)."],
+ ["Gap 2","Can the model read an MRI direction it never trained on?","No. Leaving axial out of training drops accuracy on axial to 66% (plain) and 54% (E1). Every direction must be in the training data; BRISC has all three."],
+ ["Cost","Does the fix make the model slower?","No. Same network, 27.8 M parameters, 8.78 GFLOPs per picture; cleaning takes 3.8 ms on CPU, about the same as a normal resize."],
+ ["Optuna","Did Optuna change anything?","No. Its best setting won by 5 on a short run (737 vs 732), but retrained on the full schedule with 3 seeds it scored 732.0 vs our 734.3 on validation, so E1 stays."]
+];
+function renderQA(){
+  return '<section class="card"><div class="cardh"><h2>Questions the doctor may ask</h2><span class="pill b">click a card for the answer</span></div><div class="qa">'+
+   QA.map((x,i)=>'<button class="qc" data-q="'+i+'"><span class="qn">'+esc(x[0])+'</span><span class="qt">'+esc(x[1])+'</span><span class="ans">'+esc(x[2])+'</span></button>').join("")+'</div></section>';
+}
+
+/* ---------- step page ---------- */
+function renderStep(s){
+  let h='<section class="card"><div class="cardh"><h2>'+esc(s.title)+'</h2><span class="pill '+({g:"g",b:"r",w:"w",s:"b"})[s.st]+'">'+esc(s.verdict[1])+'</span></div>'+
+   '<p class="q">'+esc(s.q)+'</p><p class="lead">'+esc(s.lead)+'</p>'+
+   '<div class="rule"><span class="k">Rule fixed before running</span>'+esc(s.rule)+'</div></section>';
+  h+='<div class="grid21">';
+  if(s.code){h+='<section class="card"><div class="cardh"><h3>Key code</h3><span class="pill a">click a line</span></div>'+
+    '<div class="code"><div class="bar"><i style="background:#f07878"></i><i style="background:#f2c14e"></i><i style="background:#5dd39e"></i>&nbsp;'+esc(s.code.name)+'</div><div class="lines" id="lines" tabindex="0"></div></div>'+
+    '<div class="expl" id="expl"><span class="k">In simple words</span>Click a line above.</div>'+
+    '<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn on" id="next">Next →</button><span class="cnt" id="cnt"></span></div></section>';}
+  h+='<section class="card"><div class="cardh"><h3>Result</h3><span class="pill g">real</span></div>'+s.result()+'</section>';
+  if(!s.code)h+='<section class="card"><div class="cardh"><h3>Source</h3></div><p class="lead">Their tables T0d (duplicates), T1 (accuracy), T7 (tumor erasure, nconv fill) and T8 (metadata probes), downloaded 15 Nov 2026. Different frameworks, fill methods and duplicate rules, so compare patterns, not the third decimal.</p></section>';
+  h+='</div>';
+  h+='<section class="card"><div class="verdict '+({g:"",b:"bad",w:"mid",mid:"mid",bad:"bad"})[s.verdict[0]]+'"><b>'+esc(s.verdict[1])+'</b> · '+esc(s.verdict[2])+'</div>'+
+   '<div class="say"><span class="k">Say it in your own words</span>'+esc(s.sayit)+'</div></section>';
+  return h;
+}
+
+let cur=0,line=-1;const seen={};
+function wireCode(s){
+  const L=$("#lines");if(!L)return;
+  L.innerHTML=s.code.lines.map((x,i)=>'<div class="ln" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span>'+hlPy(x[0])+'</span></div>').join("");
+  const pick=i=>{line=i;seen[s.id]=seen[s.id]||new Set();seen[s.id].add(i);
+    L.querySelectorAll(".ln").forEach((el,k)=>{el.classList.toggle("hl",k===i);el.classList.toggle("seen",seen[s.id].has(k));});
+    $("#expl").innerHTML='<span class="k">Line '+(i+1)+' in simple words</span>'+esc(s.code.lines[i][1]);
+    $("#cnt").textContent=(i+1)+" / "+s.code.lines.length;};
+  L.addEventListener("click",e=>{const el=e.target.closest(".ln");if(el)pick(+el.dataset.i);});
+  L.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();pick(Math.min(s.code.lines.length-1,line+1));}
+    if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();pick(Math.max(0,line-1));}});
+  $("#next").addEventListener("click",()=>pick(Math.min(s.code.lines.length-1,line+1)));
+  $("#prev").addEventListener("click",()=>pick(Math.max(0,line-1)));
+  $("#cnt").textContent="0 / "+s.code.lines.length;
+}
+function show(i){cur=i;line=-1;const s=STEPS[i];
+  document.querySelectorAll(".tab").forEach((t,k)=>{t.classList.toggle("on",k===i);t.setAttribute("aria-selected",k===i);});
+  $("#main").innerHTML=s.render?s.render():renderStep(s);
+  if(s.code)wireCode(s);
+  document.querySelectorAll("[data-go]").forEach(el=>{const go=()=>show(STEPS.findIndex(x=>x.id===el.dataset.go));el.addEventListener("click",go);el.addEventListener("keydown",e=>{if(e.key==="Enter")go();});});
+  document.querySelectorAll(".qc").forEach(el=>el.addEventListener("click",()=>el.classList.toggle("open")));
+  try{if(location.hash!=="#"+s.id)history.replaceState(null,"","#"+s.id);}catch(e){}
+}
+$("#tabs").innerHTML=STEPS.map((s,i)=>(i===1||i===2||i===STEPS.length-4?'<span class="sep"></span>':'')+'<button class="tab" role="tab" data-t="'+i+'"><span class="st '+s.st+'"></span>'+s.tab+'</button>').join("");
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>show(+t.dataset.t)));
+const start=STEPS.findIndex(s=>"#"+s.id===location.hash);
+show(start>=0?start:0);
+window.addEventListener("hashchange",()=>{const k=STEPS.findIndex(s=>"#"+s.id===location.hash);if(k>=0&&k!==cur)show(k);});
+})();
+</script>
+
+</body></html>

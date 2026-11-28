@@ -1,0 +1,1088 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Brain Tumor Project Pipeline</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: a lit pipeline track on top, then one "lab bench" per stage:
+   plain-words explanation on one side, a live instrument on the other,
+   in the dark, glowing style of the reels she learns from. */
+:root{
+  color-scheme: dark;
+  --ink:#060a13;
+  --panel:#0c1322;
+  --panel2:#111b30;
+  --line:#1e2a44;
+  --text:#e9eef8;
+  --muted:#97a3bd;
+  --dim:#5f6c88;
+  --amber:#f4a748;
+  --amber-soft:rgba(244,167,72,.15);
+  --sky:#4ea3f2;
+  --sky-soft:rgba(78,163,242,.15);
+  --good:#5dd39e;
+  --warn:#f2c14e;
+  --bad:#f07878;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --math:"STIX Two Text","Cambria Math","Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{background:var(--ink);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,5vw,3.4rem);font-weight:800;line-height:1.05}
+h2{font-size:clamp(1.5rem,3.2vw,2.2rem);font-weight:800;line-height:1.1}
+h3{font-size:1.15rem;font-weight:700;line-height:1.25}
+p{margin:0}
+a{color:var(--sky)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+.math{font-family:var(--math);font-style:italic;font-size:1.08em;white-space:nowrap}
+.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* HERO */
+.hero{padding-block:48px 28px;display:grid;gap:18px}
+.hero .sub{max-width:62ch;color:var(--muted);font-size:1.06rem}
+.hero .sub b{color:var(--text)}
+.track{display:flex;gap:0;overflow-x:auto;padding-block:8px 4px;scrollbar-width:thin}
+.node{flex:1 0 120px;display:grid;gap:6px;justify-items:start;position:relative;padding-right:10px;background:none;border:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.node .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;font-family:var(--mono);font-size:.7rem;color:var(--muted);position:relative;z-index:1}
+.node::after{content:"";position:absolute;left:22px;right:0;top:10px;height:2px;background:var(--line)}
+.node:last-child::after{display:none}
+.node.done .dot{border-color:var(--good);color:var(--good)}
+.node.done::after{background:linear-gradient(90deg,var(--good),var(--amber))}
+.node.now .dot{border-color:var(--amber);background:var(--amber);color:var(--ink);box-shadow:0 0 0 6px var(--amber-soft),0 0 22px var(--amber)}
+.node .nm{font-family:var(--display);font-weight:700;font-size:.92rem;line-height:1.2}
+.node .st{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.node.now .st{color:var(--amber)}
+.node.done .st{color:var(--good)}
+
+/* STICKY NAV */
+.stagenav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--ink) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:8px max(16px,env(safe-area-inset-left,0px))}
+.stagenav .in{max-width:1120px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.stagenav a{flex:0 0 auto;font-family:var(--mono);font-size:.74rem;color:var(--muted);text-decoration:none;padding:6px 10px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+.stagenav a:hover{color:var(--text);border-color:var(--dim)}
+.stagenav a.on{color:var(--ink);background:var(--amber);border-color:var(--amber)}
+
+/* STAGES */
+.stage{padding-block:56px 8px;display:grid;gap:22px;scroll-margin-top:56px}
+.stage-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.stage-no{font-family:var(--mono);font-size:.8rem;color:var(--amber);border:1px solid var(--amber);border-radius:6px;padding:2px 8px}
+.pill{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pill.now{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.pill.done{border-color:var(--good);color:var(--good)}
+.pill.next{border-color:var(--sky);color:var(--sky)}
+.oneline{font-family:var(--display);font-weight:500;font-size:clamp(1.1rem,2.2vw,1.35rem);line-height:1.35;max-width:58ch}
+.oneline b{color:var(--amber);font-weight:700}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin-top:24px}
+
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+@media (max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}}
+.sub-h{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+.sub-h .k{font-family:var(--mono);font-size:.75rem;color:var(--dim)}
+
+.qa{display:grid;gap:12px}
+.q{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+.q .tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;padding-top:4px}
+.q .tag.what{color:var(--sky)} .q .tag.why{color:var(--amber)} .q .tag.how{color:var(--good)} .q .tag.exp{color:var(--warn)}
+.q p,.q ul{max-width:62ch}
+.q ul{margin:0;padding-left:18px;display:grid;gap:4px}
+@media (max-width:520px){.q{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+.inst{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.inst-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.inst .cap{font-size:.8rem;color:var(--dim)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font-family:var(--mono);font-size:.76rem;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.btn:hover{border-color:var(--dim)}
+.btn.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.btn.blue.on{background:var(--sky);border-color:var(--sky)}
+
+.demo{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px;background:linear-gradient(135deg,var(--panel),var(--ink))}
+.demo .eyebrow{color:var(--amber)}
+.demo p{max-width:80ch}
+.demo p:first-of-type{font-style:italic;color:var(--muted)}
+
+/* CODE PANEL */
+.code{background:#0a0f1c;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.code .bar i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.code pre{margin:0;padding:10px 0;overflow-x:auto;font-family:var(--mono);font-size:.78rem;line-height:1.7}
+.code .ln{display:block;padding:0 14px 0 0;white-space:pre;transition:background .25s}
+.code .ln::before{content:attr(data-n);display:inline-block;width:34px;text-align:right;margin-right:14px;color:var(--dim)}
+.code .ln.hl{background:rgba(244,167,72,.16);box-shadow:inset 3px 0 0 var(--amber)}
+.kw{color:#c792ea}.fn{color:#82aaff}.st{color:#c3e88d}.nu{color:#f78c6c}.cm{color:#5f6c88;font-style:italic}
+
+/* BARS (softmax style) */
+.bars{display:grid;gap:8px}
+.barrow{display:grid;grid-template-columns:88px minmax(0,1fr) 52px;gap:10px;align-items:center;font-family:var(--mono);font-size:.78rem}
+.barrow .lab{color:var(--muted);text-align:right}
+.barrow .trk{height:16px;border-radius:4px;background:repeating-linear-gradient(90deg,#16223a 0 10px,#121c31 10px 12px);position:relative;overflow:hidden}
+.barrow .fill{position:absolute;inset:0 auto 0 0;border-radius:4px;background:repeating-linear-gradient(90deg,var(--amber) 0 10px,#e08f2e 10px 12px);transition:width .5s}
+.barrow .fill.blue{background:repeating-linear-gradient(90deg,var(--sky) 0 10px,#3a86d0 10px 12px)}
+.barrow .val{text-align:right;color:var(--text)}
+.barrow.win .lab{color:var(--amber)}
+
+/* TOWER */
+.tower{display:grid;gap:3px;justify-items:center}
+.layer{width:min(260px,82%);height:13px;border-radius:3px;border:1px solid #2a3858;background:#16223a;position:relative;transition:all .4s}
+.layer.head{height:22px;width:min(200px,64%);border-color:var(--sky);background:var(--sky-soft)}
+.layer.train{background:repeating-linear-gradient(90deg,var(--amber) 0 12px,#e08f2e 12px 14px);border-color:var(--amber);box-shadow:0 0 12px rgba(244,167,72,.45)}
+.layer.head.train{background:repeating-linear-gradient(90deg,var(--sky) 0 12px,#3a86d0 12px 14px);border-color:var(--sky);box-shadow:0 0 14px rgba(78,163,242,.5)}
+.layer.lock{background:#1c2a46;border-color:#33456b;opacity:.9}
+.tower .lbl{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.statline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .n{font-family:var(--display);font-weight:800;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.stat .l{font-size:.78rem;color:var(--muted)}
+
+/* FLOW */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-family:var(--mono);font-size:.76rem}
+.flow .b{padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.flow .b.h{border-color:var(--sky);color:var(--sky)}
+.flow .ar{color:var(--dim)}
+
+/* LOOP */
+.loop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media (max-width:620px){.loop{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lstep{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel2);font-size:.78rem;line-height:1.35;transition:all .3s}
+.lstep b{display:block;font-family:var(--display);font-size:.84rem}
+.lstep .i{font-family:var(--mono);font-size:.66rem;color:var(--dim)}
+.lstep.on{border-color:var(--amber);background:var(--amber-soft);box-shadow:0 0 16px rgba(244,167,72,.25)}
+.counters{display:flex;flex-wrap:wrap;gap:16px;font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.counters b{color:var(--text);font-variant-numeric:tabular-nums}
+
+/* TABLE */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:400;background:var(--panel)}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* CANVAS */
+canvas{display:block;max-width:100%;height:auto;border-radius:10px;background:#000}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cgrid figure{margin:0;display:grid;gap:6px}
+.cgrid figcaption{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-align:center}
+@media (max-width:520px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.strip figure{margin:0;display:grid;gap:4px}
+.strip figcaption{font-family:var(--mono);font-size:.64rem;color:var(--muted);text-align:center}
+@media (max-width:520px){.strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ATTENTION */
+.attn{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:620px){.attn{grid-template-columns:minmax(0,1fr)}}
+.attn-wrap{position:relative;max-width:240px}
+.attn-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)}
+.attn-grid button{border:1px solid rgba(255,255,255,.09);background:transparent;cursor:pointer;padding:0;position:relative;font-family:var(--mono);font-size:.6rem;color:rgba(255,255,255,.75)}
+.attn-grid button.q{outline:2px solid var(--sky);outline-offset:-2px}
+.eq{font-family:var(--math);font-size:clamp(1.15rem,2.6vw,1.6rem);line-height:1.4;padding:6px 0}
+.eq .frac{display:inline-grid;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac span:first-child{border-bottom:1px solid var(--text);padding:0 4px}
+.legend{display:grid;gap:4px;font-size:.84rem}
+.legend div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
+.legend .s{font-family:var(--math);font-style:italic;color:var(--amber)}
+.worked{font-family:var(--mono);font-size:.76rem;color:var(--muted);background:var(--panel2);border-radius:8px;padding:10px;overflow-x:auto;white-space:pre}
+
+/* GAP CARDS */
+.gaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.gaps{grid-template-columns:minmax(0,1fr)}}
+.gap{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);display:grid;gap:10px;align-content:start}
+.gap .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.gap .rank{font-family:var(--mono);font-size:.7rem;color:var(--amber)}
+.gap ol,.gap ul{margin:0;padding-left:18px;display:grid;gap:3px;font-size:.9rem}
+.gap .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.cite{font-size:.82rem;color:var(--muted)}
+
+/* SLIDER */
+input[type=range]{width:100%;accent-color:var(--amber)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* CHART */
+svg text{font-family:var(--mono)}
+.chart{width:100%;height:auto;display:block}
+
+/* FLASHCARDS */
+.cards{display:grid;gap:8px}
+details.fc{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0}
+details.fc summary{cursor:pointer;list-style:none;padding:12px 14px;display:grid;grid-template-columns:34px minmax(0,1fr) 16px;gap:8px;align-items:start;font-weight:600}
+details.fc summary::-webkit-details-marker{display:none}
+details.fc summary .n{font-family:var(--mono);font-size:.74rem;color:var(--amber);padding-top:2px}
+details.fc summary .pl{color:var(--dim);font-family:var(--mono)}
+details.fc[open] summary .pl{transform:rotate(45deg)}
+details.fc .a{padding:0 14px 14px 56px;color:var(--muted);display:grid;gap:6px;max-width:86ch}
+details.fc .a b{color:var(--text)}
+@media (max-width:520px){details.fc .a{padding-left:14px}}
+
+.rules{counter-reset:r;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rules li{counter-increment:r;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;max-width:84ch}
+.rules li::before{content:counter(r);font-family:var(--mono);color:var(--amber);font-size:.8rem;padding-top:2px}
+.glossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;margin:0}
+@media (max-width:700px){.glossary{grid-template-columns:minmax(0,1fr)}}
+.glossary div{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.glossary dt{font-family:var(--display);font-weight:700}
+.glossary dd{margin:0;color:var(--muted);font-size:.9rem}
+.note{font-size:.84rem;color:var(--muted);border-left:2px solid var(--warn);padding-left:10px;max-width:84ch}
+.foot{color:var(--dim);font-size:.8rem;padding-top:40px;max-width:84ch}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <span class="eyebrow">AIRE410 · Project 1 · BRISC 2025 · Brain tumor MRI classification</span>
+  <h1>The whole pipeline, stage by stage</h1>
+  <p class="sub">Each stage answers four questions: <b>what</b> we do, <b>why</b> we do it, <b>how</b> (your cells), and <b>what to expect</b>. Each one ends with a line you can say on demo day. Results marked <b>real</b> come from your own Colab runs; anything marked <b>example</b> is there to show the idea.</p>
+  <nav class="track" aria-label="Project stages">
+    <button class="node done" data-go="s0"><span class="dot">✓</span><span class="nm">Data</span><span class="st">done</span></button>
+    <button class="node done" data-go="s1"><span class="dot">✓</span><span class="nm">Pick the best model</span><span class="st">done: hybrid</span></button>
+    <button class="node now" data-go="s2"><span class="dot">2</span><span class="nm">Make it stronger</span><span class="st">you are here</span></button>
+    <button class="node" data-go="s3"><span class="dot">3</span><span class="nm">Our gap</span><span class="st">after</span></button>
+    <button class="node" data-go="s4"><span class="dot">4</span><span class="nm">Final test</span><span class="st">once</span></button>
+    <button class="node" data-go="s5"><span class="dot">5</span><span class="nm">User interface</span><span class="st">required</span></button>
+    <button class="node" data-go="s6"><span class="dot">6</span><span class="nm">Paper + demo</span><span class="st">finish</span></button>
+  </nav>
+</header>
+</div>
+
+<div class="stagenav"><div class="in">
+  <a href="#s0">0 Data</a><a href="#s1">1 Models</a><a href="#s1-attn">Attention</a><a href="#s2">2 Stronger</a><a href="#s2-nb">Notebook</a><a href="#s3">3 Gap</a><a href="#s4">4 Final test</a><a href="#s5">5 UI</a><a href="#s6">6 Demo Q&amp;A</a><a href="#rules">Team rules</a><a href="#words">Words</a>
+</div></div>
+
+<main class="wrap">
+
+<!-- ============ STAGE 0 ============ -->
+<section class="stage" id="s0">
+  <div class="stage-head"><span class="stage-no">Stage 0</span><h2>Data</h2><span class="pill done">done</span></div>
+  <p class="oneline">We split the pictures <b>once</b>, cleanly, and every model in the team uses <b>that same split</b>.</p>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">What</span><p>BRISC 2025 has 6,000 MRI slices in 4 classes (glioma, meningioma, pituitary, no tumor), taken from 3 views (axial, coronal, sagittal). Every tumor picture also has a tumor outline, called a mask. We split the official 5,000 training pictures into <b>train 4,211</b> and <b>val 744</b>. The official <b>1,000 test</b> pictures stay sealed.</p></div>
+      <div class="q"><span class="tag why">Why</span><ul>
+        <li><b>Train</b>: the pictures the model learns from.</li>
+        <li><b>Val</b>: the pictures we use to <i>choose</i>: which model, which settings, when to stop.</li>
+        <li><b>Test</b>: a sealed exam, opened once at the end. Every choice we make while looking at a set leaks a little of that set into the model, so a set we chose with can't give an honest final score.</li>
+        <li><b>Duplicates removed</b>: if the same picture sits in train and in test, the model just remembers the answer. That is <b>leakage</b>, and it makes accuracy look better than it is. 36 exact duplicates inside train and 9 train copies of test pictures were removed: 5,000 − 45 = 4,955 = 4,211 + 744.</li>
+      </ul></div>
+      <div class="q"><span class="tag how">How</span><p><code>splits.csv</code> stores each picture's path, tumor type, view and split. The loader opens each picture, resizes it to 224 × 224 (the size the pretrained models were trained on), and sends it in batches of 32. Each model then scales the pixels the way it was trained: ResNet50V2 to −1…1, ConvNeXt does it inside itself, VGG16 uses its own <code>preprocess_input</code>.</p></div>
+      <div class="q"><span class="tag exp">Expect</span><p>The path check prints <b>1.0</b>, meaning every picture was found. Val is 15% of train with the same class mix. Exact duplicates are gone; near-copies (the same slice saved twice with small changes) were not checked, so say "duplicates removed", not "perfectly clean".</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Where every picture goes</h3><span class="pill">real counts</span></div>
+      <svg class="chart" viewBox="0 0 520 210" role="img" aria-label="Split of 6,000 pictures">
+        <text x="0" y="16" fill="#97a3bd" font-size="11">official training set · 5,000</text>
+        <rect x="0" y="26" width="356.7" height="34" rx="4" fill="#f4a748"/>
+        <rect x="358.7" y="26" width="63" height="34" rx="4" fill="#4ea3f2"/>
+        <rect x="423.7" y="26" width="3.8" height="34" rx="1" fill="#f07878"/>
+        <text x="10" y="48" fill="#060a13" font-size="12" font-weight="600">train 4,211</text>
+        <text x="364" y="48" fill="#060a13" font-size="11" font-weight="600">val 744</text>
+        <text x="434" y="48" fill="#f07878" font-size="10">45 removed</text>
+        <text x="0" y="96" fill="#97a3bd" font-size="11">official test set · 1,000 · sealed until Stage 4</text>
+        <rect x="0" y="106" width="84.7" height="34" rx="4" fill="#5dd39e"/>
+        <text x="94" y="128" fill="#5dd39e" font-size="11">test 1,000</text>
+        <text x="0" y="164" fill="#97a3bd" font-size="11">test class mix (official):</text><text x="0" y="180" fill="#97a3bd" font-size="11">glioma 254 · meningioma 306 · pituitary 300 · no tumor 140</text>
+        <text x="0" y="200" fill="#5f6c88" font-size="10">bars drawn to scale: 1 picture = 0.0847 px</text>
+      </svg>
+      <div class="flow"><span class="b">MRI file</span><span class="ar">→</span><span class="b">resize 224×224×3</span><span class="ar">→</span><span class="b">batch of 32</span><span class="ar">→</span><span class="b">model's own pixel scaling</span><span class="ar">→</span><span class="b h">model</span></div>
+      <p class="cap">One batch has shape 32 × 224 × 224 × 3: 32 pictures, 224 rows, 224 columns, 3 channels.</p>
+    </div>
+  </div>
+  <div class="demo"><span class="eyebrow">If the doctor asks "how did you split the data?"</span>
+    <p>Say:</p>
+    <p>"We took a stratified 15% validation split from the official BRISC training set. We removed exact duplicates and training copies of test images to prevent leakage, and kept the official test set sealed for one final evaluation. All models use the same split file, so they are compared on the same pictures."</p></div>
+  <div class="divider"></div>
+</section>
+
+<!-- ============ STAGE 1 ============ -->
+<section class="stage" id="s1">
+  <div class="stage-head"><span class="stage-no">Stage 1</span><h2>Pick the best model</h2><span class="pill now">you are here</span></div>
+  <p class="oneline">Train several pretrained models with <b>the exact same recipe</b>, so the only thing that changes is the model. Then keep the winner.</p>
+
+  <div class="sub-h"><span class="k">1.1</span><h3>A pretrained model is a CNN that already knows how to see</h3></div>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">What</span><p>ResNet50V2 and ConvNeXt are CNNs like the ones in the lectures: conv → activation → pooling, repeated many times. Google trained their filters (the W's) on 1.2 million everyday photos (ImageNet). We call that part the <b>body</b>. We cut off their original last layer, which picks among 1,000 photo classes, and put our own <b>head</b> on top with 4 outputs.</p></div>
+      <div class="q"><span class="tag why">Why</span><p>4,211 pictures is far too few to train 23 million weights from random. Early filters (edges, textures) are useful for any picture, so we reuse them. That is <b>transfer learning</b>.</p></div>
+      <div class="q"><span class="tag how">How</span><ul>
+        <li><b>Step 1, frozen</b>: the body is locked. Backprop updates only the head. Learning rate 1e-3, 5 epochs.</li>
+        <li><b>Step 2, fine-tune</b>: unlock the top 25% of the body and keep 75% locked (the doctor's note: 70–80% stay frozen). Learning rate 1e-5, 5 epochs.</li>
+      </ul></div>
+      <div class="q"><span class="tag why">Why 2 steps</span><p>The new head starts random. If the whole body were unlocked from the start, the head's large random errors would flow back and damage the good pretrained filters. So first the head settles, then the top of the body adapts to MRI with tiny steps. Low layers (edges) are general; top layers are task-specific, so those are the ones we unlock.</p></div>
+    </div>
+    <div class="inst" id="towerInst">
+      <div class="inst-h"><h3>Which weights learn</h3>
+        <div class="btns" role="group" aria-label="Model">
+          <button class="btn blue on" data-model="resnet">ResNet50V2</button>
+          <button class="btn blue" data-model="convnext">ConvNeXt-Tiny</button>
+        </div></div>
+      <div class="btns" role="group" aria-label="Training step">
+        <button class="btn" data-tstate="pre">From Google</button>
+        <button class="btn on" data-tstate="frozen">Step 1: frozen</button>
+        <button class="btn" data-tstate="fine">Step 2: fine-tune</button>
+      </div>
+      <div class="tower" id="tower" aria-live="polite"></div>
+      <div class="statline">
+        <div class="stat"><div class="n" id="tTrain">8,196</div><div class="l">numbers that learn (trainable)</div></div>
+        <div class="stat"><div class="n" id="tLock">23,564,800</div><div class="l">numbers locked</div></div>
+      </div>
+      <p class="cap" id="towerCap">Each bar is about 10 layers. Orange = learns in this step, grey = locked, blue = our new head. All numbers are real, from your model summaries.</p>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">1.2</span><h3>The head we add, and why each piece</h3></div>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">Pooling</span><p><b>GlobalAveragePooling2D</b> turns the body's output, a 7 × 7 grid with 2,048 channels for ResNet (768 for ConvNeXt), into one number per channel: the average of its 49 values. If we flattened instead, Dense(4) would need 7 × 7 × 2,048 × 4 + 4 = 401,412 weights and would overfit. After pooling it needs 2,048 × 4 + 4 = <b>8,196</b>. That is exactly your trainable count in Step 1.</p></div>
+      <div class="q"><span class="tag what">Dropout</span><p><b>Dropout(0.3)</b> switches off a random 30% of those features at every training step, so the head can't lean on a few of them. It is off during validation and testing (<code>training=False</code>).</p></div>
+      <div class="q"><span class="tag what">Softmax</span><p><b>Dense(4, softmax)</b> gives 4 scores and turns them into probabilities that add up to 1. The loss is cross-entropy: L = −log(probability of the true class). It is "sparse" because our labels are the numbers 0–3, not one-hot vectors.</p></div>
+      <div class="q"><span class="tag why">Same head</span><p>Every model in the team gets this same head. If the heads differed, a better result could come from the head and not from the model.</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Softmax, every symbol with numbers</h3><span class="pill">example scores</span></div>
+      <div class="flow"><span class="b">224×224×3</span><span class="ar">→</span><span class="b">body</span><span class="ar">→</span><span class="b">7×7×2048</span><span class="ar">→</span><span class="b h">avg pool → 2048</span><span class="ar">→</span><span class="b h">dropout 0.3</span><span class="ar">→</span><span class="b h">Dense 4</span><span class="ar">→</span><span class="b h">softmax</span></div>
+      <div class="eq">p<sub>i</sub> = <span class="frac"><span>e<sup>s<sub>i</sub></sup></span><span>Σ<sub>j</sub> e<sup>s<sub>j</sub></sup></span></span></div>
+      <label class="small muted" for="gScore">Change the glioma score s₁ and watch all 4 probabilities move:</label>
+      <input id="gScore" type="range" min="-2" max="5" step="0.1" value="2.1">
+      <div class="bars" id="smBars"></div>
+      <div class="worked" id="smWork"></div>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">1.3</span><h3>The training loop: what happens on every batch</h3></div>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">What</span><p>One <b>batch</b> = 32 pictures. One <b>epoch</b> = the model has seen all 4,211 training pictures once: 4,211 ÷ 32 = 131.6, so 132 batches. After each epoch we check on val, without learning.</p></div>
+      <div class="q"><span class="tag how">How</span><p>These are the doctor's steps, in TensorFlow: forward pass → loss → gradients (backprop) → update W ← W − lr · dW, and repeat. <code>GradientTape</code> records the forward pass so TensorFlow can run backprop on it.</p></div>
+      <div class="q"><span class="tag why">The fix</span><p>Lines 3–4 tell the tape to record <b>only</b> the head's weights. Without them, TensorFlow also recorded ConvNeXt's locked body and ran out of GPU memory (your "OOM" error).</p></div>
+      <div class="q"><span class="tag exp">Expect</span><p>One printed line per epoch: train loss and accuracy, then val loss and accuracy. Loss should go down, accuracy up.</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Watch one epoch</h3><div class="btns"><button class="btn" id="loopPlay">Play</button><button class="btn" id="loopStep">Next step</button></div></div>
+      <div class="loop" id="loop">
+        <div class="lstep on"><span class="i">1</span><b>Take a batch</b>32 pictures x and their labels y</div>
+        <div class="lstep"><span class="i">2</span><b>Forward</b>scores = model(x)</div>
+        <div class="lstep"><span class="i">3</span><b>Loss</b>how wrong the scores are</div>
+        <div class="lstep"><span class="i">4</span><b>Backprop</b>dW for each weight that learns</div>
+        <div class="lstep"><span class="i">5</span><b>Update</b>W ← W − lr · dW</div>
+        <div class="lstep"><span class="i">6</span><b>Check val</b>end of epoch, no learning</div>
+      </div>
+      <div class="counters"><span>epoch <b id="cEp">1</b>/5</span><span>batch <b id="cBa">1</b>/132</span><span id="cNote">weights that move: the head only (Step 1)</span></div>
+      <div class="code"><div class="bar"><i style="background:#f07878"></i><i style="background:#f2c14e"></i><i style="background:#5dd39e"></i>&nbsp;Cell 8 · train (frozen)</div>
+<pre id="loopCode"><span class="ln" data-n="1"><span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(epochs):</span><span class="ln hl" data-n="2">    <span class="kw">for</span> x, y <span class="kw">in</span> train_ds:</span><span class="ln" data-n="3">        <span class="kw">with</span> tf.<span class="fn">GradientTape</span>(watch_accessed_variables=<span class="nu">False</span>) <span class="kw">as</span> tape:</span><span class="ln" data-n="4">            tape.<span class="fn">watch</span>(model.trainable_variables)</span><span class="ln" data-n="5">            scores = <span class="fn">model</span>(x, training=<span class="nu">True</span>)</span><span class="ln" data-n="6">            loss = <span class="fn">criterion</span>(y, scores)</span><span class="ln" data-n="7">        grads = tape.<span class="fn">gradient</span>(loss, model.trainable_variables)</span><span class="ln" data-n="8">        optimizer.<span class="fn">apply_gradients</span>(<span class="fn">zip</span>(grads, model.trainable_variables))</span><span class="ln" data-n="9">    <span class="kw">for</span> x, y <span class="kw">in</span> val_ds:</span><span class="ln" data-n="10">        scores = <span class="fn">model</span>(x, training=<span class="nu">False</span>)   <span class="cm"># check only, no update</span></span></pre></div>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">1.4</span><h3>Why the recipe is fixed</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Setting</th><th>Value</th><th>Why this value</th><th>When it changes</th></tr></thead>
+    <tbody>
+      <tr><td>Picture size</td><td class="num">224 × 224</td><td>The size the pretrained models were trained on.</td><td>Never</td></tr>
+      <tr><td>Batch size</td><td class="num">32</td><td>A standard size that fits a Colab T4 GPU and gives steady gradients.</td><td>Tuning (16 vs 32)</td></tr>
+      <tr><td>Head</td><td class="num">pool → drop 0.3 → Dense 4</td><td>Small, so it can't memorise 4,211 pictures.</td><td>Tuning (dropout 0.2 / 0.3 / 0.5)</td></tr>
+      <tr><td>Step 1 learning rate</td><td class="num">1e-3</td><td>Adam's usual start. The head is new, so it may take big steps.</td><td>Rarely</td></tr>
+      <tr><td>Step 2 learning rate</td><td class="num">1e-5</td><td>100× smaller, so the pretrained filters change gently and aren't wiped out.</td><td>Tuning (1e-4 / 1e-5 / 1e-6)</td></tr>
+      <tr><td>Unlocked in Step 2</td><td class="num">top 25%</td><td>The doctor's note: 70–80% stay frozen. Top layers are the task-specific ones.</td><td>Tuning (10% / 25% / 50%)</td></tr>
+      <tr><td>Epochs per step</td><td class="num">5</td><td>Enough for the head to settle. Your ResNet val accuracy was already flattening (0.950 → 0.956) while train reached 0.997, so more epochs would mostly overfit. It also keeps Colab time fair for every model.</td><td>Tuning (or early stopping)</td></tr>
+      <tr><td>Class weights</td><td class="num">none</td><td>BRISC's classes are fairly balanced (largest ≈ 1.4 × smallest in the official training counts).</td><td>Only if one class stays weak</td></tr>
+    </tbody></table></div>
+  <p class="note">The rule behind the table: in Stage 1, <b>only the model changes</b>. If ResNet had 10 epochs and ConvNeXt had 5, a better score could come from the extra epochs and not from the model. Fixing the recipe is what makes the comparison table fair.</p>
+
+  <div class="sub-h"><span class="k">1.5</span><h3>Reading the training curves</h3></div>
+  <div class="bench">
+    <div class="inst">
+      <div class="inst-h"><h3>Your ResNet50V2, epoch by epoch</h3><div class="btns"><button class="btn on" data-curve="acc">Accuracy</button><button class="btn" data-curve="loss">Loss</button></div></div>
+      <svg class="chart" id="curve" viewBox="0 0 520 290" role="img" aria-label="ResNet training curves"></svg>
+      <p class="cap"><span class="pill">real</span> Epochs 1–5 frozen, 6–10 fine-tuned. Dashed lines join epochs whose values weren't recorded. Only printed values are drawn as points.</p>
+    </div>
+    <div class="qa">
+      <div class="q"><span class="tag what">Read it</span><p>Unfreezing (epoch 6 onward) lifted val accuracy from 0.897 to 0.956 and halved the val loss (0.242 → 0.108). That's the effect of letting the top of the body adapt to MRI.</p></div>
+      <div class="q"><span class="tag why">Watch for</span><p>The gap between train (0.997) and val (0.956). Train is near perfect while val improves slowly: that is the <b>start of overfitting</b>, where the model begins memorising training pictures. It's mild here, and Stage 2's augmentation targets exactly this gap.</p></div>
+      <div class="q"><span class="tag exp">Expect</span><p>Every model's curves should look like one of the three shapes below. Your ResNet is between "good" and "overfitting".</p></div>
+      <svg class="chart" viewBox="0 0 520 150" role="img" aria-label="Three example curve shapes">
+        <g transform="translate(0,0)"><rect x="2" y="8" width="160" height="110" rx="8" fill="#0c1322" stroke="#1e2a44"/>
+          <path d="M14 104 C50 92,90 84,150 80" stroke="#f4a748" stroke-width="2.5" fill="none"/><path d="M14 108 C50 98,90 90,150 86" stroke="#4ea3f2" stroke-width="2.5" fill="none" stroke-dasharray="5 4"/>
+          <text x="10" y="138" fill="#e9eef8" font-size="11">underfitting</text><text x="10" y="24" fill="#5f6c88" font-size="9">both low and flat</text></g>
+        <g transform="translate(178,0)"><rect x="2" y="8" width="160" height="110" rx="8" fill="#0c1322" stroke="#1e2a44"/>
+          <path d="M14 104 C40 50,80 34,150 30" stroke="#f4a748" stroke-width="2.5" fill="none"/><path d="M14 108 C40 58,80 42,150 38" stroke="#4ea3f2" stroke-width="2.5" fill="none" stroke-dasharray="5 4"/>
+          <text x="10" y="138" fill="#e9eef8" font-size="11">good fit</text><text x="10" y="24" fill="#5f6c88" font-size="9">both high, close</text></g>
+        <g transform="translate(356,0)"><rect x="2" y="8" width="160" height="110" rx="8" fill="#0c1322" stroke="#1e2a44"/>
+          <path d="M14 104 C40 40,80 24,150 18" stroke="#f4a748" stroke-width="2.5" fill="none"/><path d="M14 108 C40 64,80 60,150 66" stroke="#4ea3f2" stroke-width="2.5" fill="none" stroke-dasharray="5 4"/>
+          <text x="10" y="138" fill="#e9eef8" font-size="11">overfitting</text><text x="10" y="24" fill="#5f6c88" font-size="9">train up, val stalls</text></g>
+      </svg>
+      <p class="cap">Example shapes. Orange = train accuracy, dashed blue = val accuracy.</p>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">1.6</span><h3>The models in the comparison</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Who</th><th>What kind</th><th>Key idea to say in the demo</th><th>Val acc: frozen → fine-tuned</th></tr></thead>
+    <tbody>
+      <tr><td><b>ResNet50V2</b></td><td>you</td><td>classic CNN, baseline (2016)</td><td>Skip connections: a block outputs F(x) + x, so gradients flow through very deep networks without vanishing. Your Ch 4 notes.</td><td class="num">0.897 → <b>0.956</b> <span class="pill done">real</span></td></tr>
+      <tr><td><b>VGG16</b></td><td>Tala</td><td>classic CNN, baseline (2014)</td><td>Stacks of small 3 × 3 convolutions; simple, but heavy.</td><td class="num">in progress</td></tr>
+      <tr><td><b>ConvNeXt-Tiny</b></td><td>you</td><td>modern CNN (2022)</td><td>A ResNet redesigned with lessons from Transformers: large 7 × 7 depthwise convolutions, LayerNorm, GELU. On the doctor's Lec 17 slide 55.</td><td class="num">training (memory fix)</td></tr>
+      <tr><td><b>Hybrid: CNN + attention</b></td><td>next</td><td>the "advanced approach" (p15)</td><td>A CNN body gives a 7 × 7 grid of features. An attention block lets every grid cell look at every other one (section 1.7).</td><td class="num">next</td></tr>
+      <tr><td><b>Ensemble</b></td><td>end of Stage 2</td><td>average of the best models</td><td>Average their softmax outputs. Different models make different mistakes, so averaging cancels some out.</td><td class="num">later</td></tr>
+    </tbody></table></div>
+  <p class="note">Why not XGBoost, RNNs or reinforcement learning? XGBoost works on tables of numbers, not pixels. RNNs read sequences such as text or signals over time, and one MRI slice isn't a sequence. Reinforcement learning trains an agent to make decisions (games, robots), not to label pictures. Attention and hybrids do fit images, which is why they're in the plan.</p>
+
+  <div class="sub-h" id="s1-attn"><span class="k">1.7</span><h3>Attention, the idea behind Transformers, on an MRI</h3></div>
+  <div class="bench">
+    <div class="qa">
+      <div class="eq">Attention(Q, K, V) = softmax<span class="frac"><span>QK<sup>T</sup></span><span>√d</span></span>V</div>
+      <div class="legend">
+        <div><span class="s">Q</span><span>Query: what each patch is looking for (a row per patch).</span></div>
+        <div><span class="s">K</span><span>Key: what each patch offers, so others can find it.</span></div>
+        <div><span class="s">V</span><span>Value: the information each patch passes on.</span></div>
+        <div><span class="s">QKᵀ</span><span>Every pair of patches gets a score: query of one · key of the other.</span></div>
+        <div><span class="s">√d</span><span>Divide by the square root of the vector length, so the scores don't grow too large.</span></div>
+        <div><span class="s">softmax</span><span>Each row of scores becomes weights that add up to 1, the same softmax as our head.</span></div>
+      </div>
+      <div class="q"><span class="tag why">Why it matters</span><p>A conv filter only sees its small window. Attention lets the tumor patch "look at" every other patch in one step, near or far. In language models the patches are words; in vision they are image patches.</p></div>
+      <div class="q"><span class="tag how">Hybrid</span><p>We don't need a full Vision Transformer. ConvNeXt's body already gives a 7 × 7 grid = 49 feature patches with 768 channels each. We put one attention block (Keras <code>MultiHeadAttention</code>) on those 49 patches, then our usual head. That is a CNN–Transformer hybrid, and it covers the doctor's "CNN baseline, but add something extra".</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Click a patch: who does it attend to?</h3><span class="pill">toy numbers, real math</span></div>
+      <div class="attn">
+        <div class="attn-wrap"><canvas id="attnCanvas" width="240" height="240"></canvas><div class="attn-grid" id="attnGrid"></div></div>
+        <div class="bars" id="attnBars"></div>
+      </div>
+      <div class="worked" id="attnWork"></div>
+      <p class="cap">Each patch gets a 4-number feature vector (tumor amount, brightness, row, column). Here W<sub>Q</sub> and W<sub>K</sub> are fixed by hand to show the idea; in a real model they are learned. The weights above are computed live with the equation.</p>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">1.8</span><h3>Per class: where ResNet makes mistakes</h3></div>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">Result</span><p>Macro F1 0.956. The weakest class is <b>meningioma</b>, recall 0.904: it is confused with glioma (7 pictures) and pituitary (9). 9 gliomas were called meningioma. <b>4 tumors were called "no tumor"</b> (3 meningioma, 1 pituitary).</p></div>
+      <div class="q"><span class="tag why">Why it matters</span><p>In medicine, calling a tumor "no tumor" is the most dangerous mistake. A master-level report names it, counts it, and tracks it for every model. Accuracy alone hides it.</p></div>
+      <div class="q"><span class="tag exp">To check</span><p>Whether these errors cluster in one view (for example sagittal). That's a hypothesis, not a result yet. Stage 3's per-view test answers it.</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Known ResNet errors on val</h3><span class="pill done">real</span></div>
+      <svg class="chart" viewBox="0 0 520 220" role="img" aria-label="Known confusions">
+        <g font-size="12">
+          <rect x="190" y="88" width="140" height="44" rx="10" fill="rgba(244,167,72,.15)" stroke="#f4a748"/><text x="260" y="108" fill="#f4a748" text-anchor="middle" font-weight="600">meningioma</text><text x="260" y="124" fill="#97a3bd" text-anchor="middle" font-size="10">recall 0.904</text>
+          <rect x="12" y="20" width="120" height="40" rx="10" fill="#111b30" stroke="#1e2a44"/><text x="72" y="45" fill="#e9eef8" text-anchor="middle">glioma</text>
+          <rect x="388" y="20" width="120" height="40" rx="10" fill="#111b30" stroke="#1e2a44"/><text x="448" y="45" fill="#e9eef8" text-anchor="middle">pituitary</text>
+          <rect x="200" y="172" width="120" height="40" rx="10" fill="rgba(240,120,120,.12)" stroke="#f07878"/><text x="260" y="197" fill="#f07878" text-anchor="middle">no tumor</text>
+          <path d="M190 100 L132 50" stroke="#4ea3f2" stroke-width="2"/><text x="120" y="88" fill="#4ea3f2" font-size="11">7 called glioma</text>
+          <path d="M132 40 L190 92" stroke="#97a3bd" stroke-width="1.2" stroke-dasharray="4 3"/><text x="18" y="78" fill="#97a3bd" font-size="10">9 gliomas called meningioma</text>
+          <path d="M330 100 L388 50" stroke="#4ea3f2" stroke-width="2"/><text x="330" y="80" fill="#4ea3f2" font-size="11">9 called pituitary</text>
+          <path d="M260 132 L260 172" stroke="#f07878" stroke-width="2"/><text x="270" y="158" fill="#f07878" font-size="11">3 called no tumor</text>
+          <path d="M448 60 L320 180" stroke="#f07878" stroke-width="1.2" stroke-dasharray="4 3"/><text x="380" y="140" fill="#f07878" font-size="10">1 pituitary → no tumor</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="demo"><span class="eyebrow">If the doctor asks "why these models, and why this training?"</span>
+    <p>Say:</p>
+    <p>"We used transfer learning because 4,211 training images can't train 23 million weights from scratch. We first trained only a new head with the pretrained body frozen, then unfroze the top 25% with a 100× smaller learning rate, so the high-level features adapt to MRI without destroying the pretrained ones. Every model gets the same head and the same recipe, so differences in the table come from the architecture: a classic CNN, a modern CNN, and a CNN–attention hybrid."</p></div>
+  <div class="divider"></div>
+</section>
+
+<!-- ============ STAGE 2 ============ -->
+<section class="stage" id="s2">
+  <div class="stage-head"><span class="stage-no">Stage 2</span><h2>Make the best model stronger</h2><span class="pill now">you are here</span></div>
+  <p class="oneline">Take <b>only the winner</b> of Stage 1 and improve it <b>one change at a time</b>, proving what each change adds.</p>
+
+
+  <div class="sub-h" id="s2-nb"><span class="k">2.0</span><h3>The Stage 2 notebook, drawn</h3></div>
+  <p class="muted" style="max-width:70ch">Updated 8 Nov. Six cells, one job each. Click a cell to see what it does, how long it takes, and why. Then watch the conveyor belt that feeds the model.</p>
+
+  <div class="bench">
+    <div class="inst">
+      <div class="inst-h"><h3>Cookbook or cooking?</h3><span class="pill">click a cell</span></div>
+      <div class="btns" id="nbCells" role="group" aria-label="Notebook cells"></div>
+      <div class="demo" id="nbInfo" aria-live="polite"></div>
+      <p class="cap">A cell with <code>def</code> only writes a recipe (instant). A cell that calls the recipe, like <code>train_hybrid(...)</code>, cooks the meal (minutes). Colab forgets recipes when the runtime restarts, so run cells 1 to 5 before RUN.</p>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>The conveyor belt in the LOADER cell</h3><span class="pill">drawn example</span></div>
+      <div class="flow" id="beltFlow"></div>
+      <div class="btns" role="group" aria-label="Plug-ins">
+        <button class="btn" id="bPrep">prep: off</button>
+        <button class="btn on" id="bAug">augment: flip on</button>
+        <button class="btn" id="bEpoch">next epoch</button>
+        <span class="mono muted" style="align-self:center">epoch <b id="bEp" class="tnum">1</b></span>
+      </div>
+      <div class="cgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <figure><canvas id="cvAlbum" width="240" height="240"></canvas><figcaption>in the album (cache): same every epoch</figcaption></figure>
+        <figure><canvas id="cvSeen" width="240" height="240"></canvas><figcaption>what the model sees this epoch</figcaption></figure>
+      </div>
+      <p class="cap" id="beltNote"></p>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">2.0b</span><h3>The three datasets in the RUN cell</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>train_ds (practice)</th><th>val_ds (the exam)</th><th>train_eval_ds (clean look)</th></tr></thead>
+    <tbody>
+      <tr><td>Pictures</td><td class="num">4,211</td><td class="num">744</td><td class="num">same 4,211</td></tr>
+      <tr><td>prep (CLAHE, Z-score)</td><td>yes</td><td>yes</td><td>yes</td></tr>
+      <tr><td>shuffle</td><td>yes</td><td>no</td><td>no</td></tr>
+      <tr><td>augment (flip)</td><td>yes, new each epoch</td><td>never</td><td>never</td></tr>
+      <tr><td>Used for</td><td>the model learns from it</td><td>score after each epoch, EarlyStopping, final val_acc</td><td>honest train_acc after training, so we can compute the gap</td></tr>
+    </tbody></table></div>
+  <p class="note">gap = train_acc − val_acc. A big gap means the model memorised the practice (overfitting). Test (1,000 pictures) stays sealed until the end.</p>
+
+  <div class="sub-h"><span class="k">2.0c</span><h3>Stage 2 results so far (real, validation set, 744 pictures)</h3></div>
+  <div class="bench">
+    <div class="inst">
+      <div class="inst-h"><h3>Pictures correct out of 744</h3><span class="pill">seed 1 unless noted</span></div>
+      <div class="bars" id="resBars"></div>
+      <p class="cap">Rule we agreed: 1 to 3 pictures apart = a tie (the same run on two accounts already differs by 1). 4 to 7 = rerun seeds 2 and 3. 8 or more, consistently = a real difference.</p>
+    </div>
+    <div class="inst">
+      <div class="tbl"><table>
+        <thead><tr><th>Run</th><th>Correct</th><th>Val loss</th><th>Gap</th><th>Verdict</th></tr></thead>
+        <tbody id="resRows"></tbody></table></div>
+      <p class="cap">Next: flip seed 3, then base seeds 2 and 3 (Shahd); CLAHE and Z-score seeds 2 and 3 (Tala).</p>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">2.1</span><h3>Three words that get mixed up</h3></div>
+  <div class="inst">
+    <div class="cgrid">
+      <figure><canvas id="cvClass" width="240" height="240"></canvas><figcaption>Classification: "this is glioma"</figcaption></figure>
+      <figure><canvas id="cvSeg" width="240" height="240"></canvas><figcaption>Segmentation: "the tumor is exactly here"</figcaption></figure>
+      <figure><canvas id="cvAug" width="240" height="240"></canvas><figcaption>Augmentation: a changed copy for training</figcaption></figure>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th></th><th>Classification</th><th>Segmentation</th><th>Augmentation</th></tr></thead>
+      <tbody>
+        <tr><td>What it is</td><td>One label per picture</td><td>A label for every pixel: tumor or not. Draws the outline (mask).</td><td>Changed copies of training pictures: flipped, slightly rotated, zoomed, brighter</td></tr>
+        <tr><td>Is it a task?</td><td>Yes, our task</td><td>Yes, a <i>different</i> task (U-Net is the classic model)</td><td>No, a training trick for any task</td></tr>
+        <tr><td>In our project</td><td>Required</td><td>Not required. Optional extra (Tala's U-Net).</td><td>Required (Task 2)</td></tr>
+        <tr><td>When</td><td>Stage 1 onward</td><td>Separate experiment, any time</td><td>Stage 2, on the winner</td></tr>
+      </tbody></table></div>
+    <p class="cap">Drawn pictures for explanation, not real MRIs.</p>
+  </div>
+
+  <div class="sub-h"><span class="k">2.2</span><h3>Augmentation lab</h3></div>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">What</span><p>Each time a training picture is used, Keras makes a slightly different copy: flipped, tilted a few degrees, zoomed a little, brighter or darker. The model never sees exactly the same picture twice.</p></div>
+      <div class="q"><span class="tag why">Why</span><p>Your ResNet's train 0.997 vs val 0.956 gap means it started memorising pictures. With varied copies, memorising stops working, so it has to learn the tumor itself.</p></div>
+      <div class="q"><span class="tag how">How</span><p>A few Keras layers at the start of the model, for example <code>RandomFlip</code>, <code>RandomRotation</code>, <code>RandomZoom</code>, <code>RandomContrast</code>. They are only active during training, and <b>never</b> on val or test, because those must stay the real pictures.</p></div>
+      <div class="q"><span class="tag exp">Expect</span><p>A smaller train–val gap, often slower training, and val accuracy the same or higher. Train the winner twice, <b>with and without</b>, all else equal. That with/without pair is called an <b>ablation</b>, and it's what proves augmentation helped.</p></div>
+      <div class="q"><span class="tag why">Be careful</span><p>Keep augmentation mild. A vertical flip or a 90° turn can create anatomy that never appears in a real scan. Also, rotation is part of our gap test (Stage 3), so record exactly which rotations were used in training.</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Make copies</h3><button class="btn" id="augNew">New random copies</button></div>
+      <div class="btns" role="group" aria-label="Augmentations to include">
+        <button class="btn on" data-aug="flip">flip left–right</button>
+        <button class="btn on" data-aug="rot">rotate ±10°</button>
+        <button class="btn on" data-aug="zoom">zoom ±10%</button>
+        <button class="btn on" data-aug="bright">brightness ±20%</button>
+      </div>
+      <div class="strip" id="augStrip"></div>
+      <p class="cap">The first picture is the original; the others are what the model might see in 4 different epochs. Drawn, not a real MRI.</p>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">2.3</span><h3>Contrast enhancement, tuning, and the ensemble</h3></div>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">Contrast</span><p>Required by the project (Task 2). A common method is CLAHE: it boosts local contrast so tumor edges stand out. Test it as an ablation too: the winner with and without it.</p></div>
+      <div class="q"><span class="tag what">Tuning</span><p>Hyperparameters are settings we choose, not weights the model learns. Change <b>one</b> at a time, train, and compare on <b>val</b>. Required by the project (p14 names learning rate and batch size).</p></div>
+      <div class="q"><span class="tag what">Ensemble</span><p>Average the softmax outputs of your best 2–3 models. No new training. It's not new as research (a 2025 study already got 99.54% with soft voting), but it's cheap, and when the models <b>disagree</b>, that's a natural "I'm not sure" signal.</p></div>
+      <div class="q"><span class="tag why">Order</span><p>Augmentation first (it fixes overfitting, which changes which settings are best), then contrast, then tuning, then the ensemble. Each change is a new row in your results table.</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Tuning plan: one change per row</h3><span class="pill">to fill</span></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Run</th><th>Changed</th><th>Everything else</th><th>Val acc</th></tr></thead>
+        <tbody>
+          <tr><td>A</td><td>nothing (hybrid as is)</td><td>Stage 1 recipe</td><td class="num">0.9677</td></tr>
+          <tr><td>B</td><td>+ full augmentation</td><td>as A</td><td class="num">0.9476 (worse)</td></tr>
+          <tr><td>B2</td><td>+ flip only</td><td>as A</td><td class="num">0.9704 / 0.9677 (seeds 1, 2)</td></tr>
+          <tr><td>C</td><td>+ contrast (CLAHE)</td><td>as A</td><td class="num">0.957 (Tala, worse)</td></tr>
+          <tr><td>C2</td><td>+ Z-score normalization</td><td>as A</td><td class="num">0.9583 (Tala, worse)</td></tr>
+          <tr><td>D</td><td>fine-tune lr 1e-4 / 1e-6</td><td>as best so far</td><td class="num">—</td></tr>
+          <tr><td>E</td><td>unlock 10% / 50%</td><td>as best so far</td><td class="num">—</td></tr>
+          <tr><td>F</td><td>dropout 0.2 / 0.5</td><td>as best so far</td><td class="num">—</td></tr>
+        </tbody></table></div>
+      <div class="inst-h"><h3>Ensemble: average three opinions</h3><span class="pill">example numbers</span></div>
+      <div class="bars" id="ensBars"></div>
+    </div>
+  </div>
+
+  <div class="sub-h"><span class="k">2.4</span><h3>Tala's segmentation idea: when it is safe</h3></div>
+  <div class="qa">
+    <div class="q"><span class="tag what">What</span><p>A U-Net learns to draw the tumor outline from BRISC's masks. "Combining" usually means: the U-Net finds the tumor area, then the classifier looks there.</p></div>
+    <div class="q"><span class="tag why">Rules</span><ul>
+      <li><b>Same split</b>: the U-Net learns only from pictures in the train rows of <code>splits.csv</code>. If it trains on val or test pictures, the combined score is too high.</li>
+      <li><b>Predicted masks only on test</b>: a real patient comes with no outline, so test must use the U-Net's own drawing, never BRISC's mask.</li>
+      <li><b>No-tumor pictures</b> have no mask, so the U-Net has never seen a healthy brain. Check what it draws on one.</li>
+      <li><b>Keep the plain classifier</b>, so you can show "with segmentation vs without" on the same val pictures.</li>
+    </ul></div>
+    <div class="q"><span class="tag exp">Expect</span><p>It's not new on its own: two 2026 BRISC papers already combined segmentation and classification. Its value is if it helps the gap tests in Stage 3.</p></div>
+  </div>
+
+  <div class="demo"><span class="eyebrow">If the doctor asks "how do you know augmentation helped?"</span>
+    <p>Say:</p>
+    <p>"We ran an ablation: the same model, split and recipe, trained with and without augmentation. Augmentation reduced the train–validation gap from [your number] to [your number], and validation accuracy changed from [before] to [after]. We applied it only to training images; validation and test images are never altered."</p></div>
+  <div class="divider"></div>
+</section>
+
+<!-- ============ STAGE 3 ============ -->
+<section class="stage" id="s3">
+  <div class="stage-head"><span class="stage-no">Stage 3</span><h2>Our gap: right for the right reasons?</h2><span class="pill">after Stage 2</span></div>
+  <p class="oneline">The BRISC papers report <b>97–99%</b> accuracy. None of them checks <b>why</b> the model is right. That question is our original contribution.</p>
+  <div class="qa">
+    <div class="q"><span class="tag why">Why this wins</span><p>Any team can download a newer model and gain 0.5%. The doctor's "Gold Model" slide (project PDF p13) asks for something else: a newly revealed limitation, a causal explanation, or rigorous external validation. It also says "simply running a new model on another dataset is usually not enough". The four tests below are built for exactly that, and they all run on the models you've already trained.</p></div>
+  </div>
+  <div class="gaps">
+    <article class="gap">
+      <div class="top"><h3>A. Hide the tumor</h3><span class="rank">strongest</span></div>
+      <p>If we cover the tumor, does the model still say "glioma"? If it does, it's using a shortcut: something other than the tumor.</p>
+      <span class="k">How we test</span>
+      <ol><li>Cover the tumor in each test picture with nearby brain colour, using BRISC's mask.</li><li>Control 1: cover a same-size patch away from the tumor.</li><li>Control 2: keep only the tumor area and erase the rest.</li><li>Measure accuracy per class and per view, for every model.</li></ol>
+      <span class="k">What it means</span>
+      <p>Accuracy stays far above 25% with the tumor hidden → we've revealed a hidden shortcut. Accuracy collapses → we've proved the model uses the tumor. Both are publishable.</p>
+      <span class="k">Closest work</span>
+      <p class="cite"><a href="https://www.researchsquare.com/article/rs-11241855/v1" target="_blank" rel="noopener">Akter &amp; Awal 2026</a> (BRISC): only 7.16% of the hottest Grad-CAM++ area was inside the tumor. They looked at heatmaps but never hid the tumor, so they couldn't show cause and effect.</p>
+    </article>
+    <article class="gap">
+      <div class="top"><h3>B. Views and shortcuts</h3><span class="rank">combine with A</span></div>
+      <p>Does the model learn the <i>view</i> (axial, coronal, sagittal) instead of the tumor?</p>
+      <span class="k">How we test</span>
+      <ol><li>Report every result per view.</li><li>Leave-one-view-out: train on 2 views, test on the 3rd (3 runs).</li><li>Run test A per view.</li></ol>
+      <span class="k">Closest work</span>
+      <p class="cite">Three 2026 BRISC papers mention the 3 views but never test them: <a href="https://arxiv.org/html/2603.21234v1" target="_blank" rel="noopener">Ahmed</a>, <a href="https://www.frontiersin.org/journals/artificial-intelligence/articles/10.3389/frai.2026.1967588/full" target="_blank" rel="noopener">Siva &amp; Chowdhary</a>, <a href="https://www.mdpi.com/2075-4418/16/11/1745" target="_blank" rel="noopener">Alkharaan et al.</a> The project description already lists "cross-plane robustness", so on its own this is expected work, not a gap.</p>
+    </article>
+    <article class="gap">
+      <div class="top"><h3>C. Rotation stress test</h3><span class="rank">Tala's idea</span></div>
+      <p>Tilt the test pictures (5°, 10°, 20°, 45°). How much does accuracy fall, per class and per view? Does rotation augmentation fix it?</p>
+      <span class="k">Closest work</span>
+      <p class="cite">Paper 89 (Front. Neuroinform. 2024): a rotation-invariant ViT, but only 2 classes and 4 rotations. <a href="https://link.springer.com/article/10.1186/s12929-025-01213-y" target="_blank" rel="noopener">Mod-SE(2)</a> (J. Biomed. Sci. 2026) claims invariance but never tested on rotated test pictures. A 2D slice is rotated like a photo; a real 3D head tilt can't be fully simulated from one slice, which is a limitation to state.</p>
+    </article>
+    <article class="gap">
+      <div class="top"><h3>D. A new hospital</h3><span class="rank">external validation</span></div>
+      <p>Repeat A–C on BDNeuro-MRI (Bangladesh, 5,941 images: glioma 2,191, meningioma 1,478, pituitary 1,485, no tumor 787; CC BY 4.0). Use the doctor's three experiments: train on BRISC and test on BDNeuro; fine-tune on 10% of BDNeuro and blind-test the other 90%; train on both combined.</p>
+      <span class="k">Plus</span>
+      <p class="cite">"I'm not sure" detection (<a href="https://arxiv.org/abs/2607.16317" target="_blank" rel="noopener">Sharma 2026</a>, MC dropout + entropy) was tested only on its own data. Does it still flag hard cases at a new hospital? Ensemble disagreement can be compared with it.</p>
+    </article>
+  </div>
+
+  <div class="bench">
+    <div class="inst">
+      <div class="inst-h"><h3>Test A, two possible outcomes</h3><div class="btns"><button class="btn on" data-hide="0">Original</button><button class="btn" data-hide="1">Tumor hidden</button></div></div>
+      <div class="attn">
+        <canvas id="cvHide" width="240" height="240"></canvas>
+        <div class="bars" id="hideBars"></div>
+      </div>
+      <p class="cap"><span class="pill">example numbers</span> Blue = a model that really uses the tumor. Orange = a model with a shortcut. We don't know yet which one ours is; that's the experiment.</p>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Test C, rotation</h3><span class="pill">example shape</span></div>
+      <div class="attn">
+        <canvas id="cvRot" width="240" height="240"></canvas>
+        <div style="display:grid;gap:8px;min-width:0">
+          <label class="small muted" for="rotAng">Tilt the test picture: <b id="rotVal" class="tnum">0°</b></label>
+          <input id="rotAng" type="range" min="0" max="45" step="1" value="0">
+          <svg class="chart" id="rotChart" viewBox="0 0 300 180" role="img" aria-label="Accuracy versus angle"></svg>
+        </div>
+      </div>
+      <p class="cap">Only 0° is real (ResNet val 0.956). The two dashed lines show what a robust and a fragile model would look like; your measured curve replaces them.</p>
+    </div>
+  </div>
+  <p class="note">I searched about 10 times on 4 Nov 2026 and opened each paper named above. That isn't a full review, so before you commit, open the closest papers yourselves, starting with Akter &amp; Awal for test A. Already taken, so we avoid them: GAN augmentation on BRISC (<a href="https://arxiv.org/abs/2605.23094" target="_blank" rel="noopener">Noriega Cedeño 2026</a>, small gains) and hidden duplicates inside datasets (<a href="https://arxiv.org/abs/2610.00421" target="_blank" rel="noopener">Vangala 2026</a>).</p>
+  <div class="demo"><span class="eyebrow">If the doctor asks "what is your original contribution?"</span>
+    <p>Say:</p>
+    <p>"Published BRISC models report 97–99% accuracy, but none tests whether the prediction depends on the tumor. We test it causally: we hide the tumor using the expert masks, with matched controls, and measure accuracy per class and per view. Then we check whether the findings hold under rotation and at a second hospital. Heatmaps only show correlation; removing the tumor shows cause and effect."</p></div>
+  <div class="divider"></div>
+</section>
+
+<!-- ============ STAGE 4 ============ -->
+<section class="stage" id="s4">
+  <div class="stage-head"><span class="stage-no">Stage 4</span><h2>Final test, once</h2><span class="pill">at the end</span></div>
+  <p class="oneline">Open the sealed 1,000 test pictures <b>one time</b>, with the final model, and report everything per class.</p>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">Metrics</span><ul>
+        <li><b>Accuracy</b>: right answers ÷ all pictures.</li>
+        <li><b>Recall</b> (for one class): of the real meningiomas, how many did we find?</li>
+        <li><b>Precision</b>: of the pictures we called meningioma, how many really were?</li>
+        <li><b>F1</b>: one number that balances the two. <b>Macro F1</b> is the average over the 4 classes, so a small class counts as much as a big one.</li>
+        <li><b>Confusion matrix</b>: a 4 × 4 table of true class vs predicted class. The errors sit off the diagonal.</li>
+        <li><b>ROC and PR curves</b>: how the trade-off changes as the confidence threshold moves.</li>
+      </ul></div>
+      <div class="q"><span class="tag why">Why once</span><p>If you test, change something, and test again, the test set is no longer unseen. One look keeps the number honest.</p></div>
+      <div class="q"><span class="tag what">Explain</span><p><b>Grad-CAM</b> paints a heatmap of where the model looked. Show correct and wrong cases per class. With BRISC's masks you can measure how much heat falls on the tumor, then link it to test A.</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Recall vs precision on 10 pictures</h3><span class="pill">example</span></div>
+      <svg class="chart" id="prSvg" viewBox="0 0 520 200" role="img" aria-label="Recall and precision example"></svg>
+      <p class="cap">8 real meningiomas: the model finds 6 (recall 6 ÷ 8 = 0.75). It calls 7 pictures meningioma and 6 of them are right (precision 6 ÷ 7 = 0.86).</p>
+      <div class="inst-h"><h3>Grad-CAM: where it looked</h3><div class="btns"><button class="btn on" data-cam="good">Looks at tumor</button><button class="btn" data-cam="bad">Looks elsewhere</button></div></div>
+      <canvas id="cvCam" width="240" height="240" style="max-width:240px"></canvas>
+    </div>
+  </div>
+  <div class="demo"><span class="eyebrow">If the doctor asks "is 95% good enough?"</span>
+    <p>Say:</p>
+    <p>"Accuracy alone isn't enough in medicine. We report per-class recall and the confusion matrix, and we track tumors predicted as 'no tumor', the most dangerous error, for every model. We also check with Grad-CAM and the masks whether correct answers come from the tumor region."</p></div>
+  <div class="divider"></div>
+</section>
+
+<!-- ============ STAGE 5 ============ -->
+<section class="stage" id="s5">
+  <div class="stage-head"><span class="stage-no">Stage 5</span><h2>User interface</h2><span class="pill">required, p14</span></div>
+  <p class="oneline">Upload one MRI, see the <b>prediction</b>, the <b>confidence</b>, and <b>where the model looked</b>.</p>
+  <div class="bench">
+    <div class="qa">
+      <div class="q"><span class="tag what">What</span><p>A small app (for example Gradio, which runs inside Colab) that loads your saved <code>.keras</code> model, prepares the uploaded picture exactly like the loader did, and shows the 4 probabilities and a Grad-CAM heatmap.</p></div>
+      <div class="q"><span class="tag why">Smart touch</span><p>When the top probability is low, or the ensemble disagrees, show "Not sure, refer to a radiologist" instead of a confident answer. That ties the UI to your gap work.</p></div>
+      <div class="q"><span class="tag exp">Watch</span><p>The UI must use the same preprocessing as training: 224 × 224 and the model's own pixel scaling. A mismatch here is the most common reason a demo gives wrong answers.</p></div>
+    </div>
+    <div class="inst">
+      <div class="inst-h"><h3>Sketch of the screen</h3><span class="pill">sketch</span></div>
+      <div class="attn">
+        <canvas id="cvUi" width="240" height="240"></canvas>
+        <div style="display:grid;gap:10px;min-width:0">
+          <div class="bars" id="uiBars"></div>
+          <p class="small" style="color:var(--good)">Prediction: glioma · confident</p>
+          <p class="cap">Example numbers. The heatmap shows where the model looked.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="divider"></div>
+</section>
+
+<!-- ============ STAGE 6 ============ -->
+<section class="stage" id="s6">
+  <div class="stage-head"><span class="stage-no">Stage 6</span><h2>Paper and demo day</h2><span class="pill">finish</span></div>
+  <p class="oneline">Journal-style paper: <b>at least 12 pages, at least 100 references, one original contribution</b>. On demo day, explain every <b>why</b>.</p>
+  <div class="qa">
+    <div class="q"><span class="tag how">Paper</span><p>Introduction → related work (your 100-paper review) → data and split → methods (models, recipe, augmentation) → Stage 1–2 results tables → the gap experiments (Stage 3) → final test (Stage 4) → limitations (one split and seed, 2D slices, near-duplicates not checked) → conclusion.</p></div>
+    <div class="q"><span class="tag why">Code rule</span><p>The project says auto-generated or similar code gets no credit, and you must answer questions about the code. Ask the doctor what help is allowed, and make sure you can explain every line of every cell.</p></div>
+  </div>
+  <h3>Demo-day questions, with expert answers</h3>
+  <div class="cards" id="cards"></div>
+</section>
+
+<!-- ============ TEAM RULES ============ -->
+<section class="stage" id="rules">
+  <div class="stage-head"><span class="stage-no">Team</span><h2>Rules for a fair comparison</h2></div>
+  <ol class="rules">
+    <li><span><b>Same data.</b> Everyone uses the same <code>splits.csv</code>, with the path-fix lines. Train is for learning, val for comparing, and nobody touches test until the end.</span></li>
+    <li><span><b>Same input.</b> 224 × 224, 3 channels, batch 32, each model with its own pixel scaling.</span></li>
+    <li><span><b>Same body setup.</b> <code>include_top=False</code>, <code>weights="imagenet"</code>, and the body called with <code>training=False</code>.</span></li>
+    <li><span><b>Same head.</b> GlobalAveragePooling2D → Dropout(0.3) → Dense(4, softmax), with the class order glioma, meningioma, no_tumor, pituitary.</span></li>
+    <li><span><b>Same training.</b> Sparse categorical cross-entropy, no class weights, Adam. Step 1: body frozen, 1e-3, 5 epochs. Step 2: top 25% unfrozen, 1e-5, 5 epochs.</span></li>
+    <li><span><b>No extras in Stage 1.</b> No augmentation, segmentation or tuning until we pick the best model.</span></li>
+    <li><span><b>Results.</b> Each person keeps a results file (<code>results_shahd.csv</code>, <code>results_tala.csv</code>) with the same columns, merged at the end. Name models like <code>vgg16_frozen</code>, <code>vgg16_finetuned</code>.</span></li>
+    <li><span><b>Save each model</b> as <code>&lt;name&gt;.keras</code>.</span></li>
+    <li><span><b>One model per person</b>, announced in advance. Any rule change is written down.</span></li>
+  </ol>
+</section>
+
+<!-- ============ WORDS ============ -->
+<section class="stage" id="words">
+  <div class="stage-head"><span class="stage-no">Words</span><h2>Every term, in one line</h2></div>
+  <dl class="glossary">
+    <div><dt>Epoch</dt><dd>One full pass over all 4,211 training pictures (132 batches).</dd></div>
+    <div><dt>Batch</dt><dd>The 32 pictures used for one weight update.</dd></div>
+    <div><dt>Learning rate (lr)</dt><dd>How big each update step is: W ← W − lr · dW.</dd></div>
+    <div><dt>Adam</dt><dd>The optimizer: gradient descent with momentum and a separate step size per weight (Ch 5).</dd></div>
+    <div><dt>Body</dt><dd>The pretrained conv + activation + pooling layers.</dd></div>
+    <div><dt>Head</dt><dd>Our new last layers: pooling → dropout → Dense(4) + softmax.</dd></div>
+    <div><dt>Frozen</dt><dd>Weights that backprop doesn't update.</dd></div>
+    <div><dt>Fine-tune</dt><dd>Unfreezing the top of the body and training it with a tiny lr.</dd></div>
+    <div><dt>Transfer learning</dt><dd>Reusing a model trained on one task (ImageNet photos) for another (MRI).</dd></div>
+    <div><dt>Overfitting</dt><dd>Train accuracy keeps rising while val stalls: the model is memorising.</dd></div>
+    <div><dt>Leakage</dt><dd>Information from val or test sneaking into training, which inflates scores.</dd></div>
+    <div><dt>Ablation</dt><dd>Removing or adding one thing, all else equal, to prove its effect.</dd></div>
+    <div><dt>Hyperparameter</dt><dd>A setting we choose (lr, batch, dropout), not a weight the model learns.</dd></div>
+    <div><dt>Augmentation</dt><dd>Changed copies of training pictures, made on the fly.</dd></div>
+    <div><dt>Segmentation</dt><dd>Labelling every pixel: drawing the tumor outline.</dd></div>
+    <div><dt>Mask</dt><dd>BRISC's expert drawing of where the tumor is.</dd></div>
+    <div><dt>Grad-CAM</dt><dd>A heatmap of where the model looked for its answer.</dd></div>
+    <div><dt>Attention</dt><dd>Each patch weighs every other patch: softmax(QKᵀ/√d)V.</dd></div>
+    <div><dt>Hybrid</dt><dd>A CNN body plus an attention block on its feature grid.</dd></div>
+    <div><dt>Ensemble</dt><dd>Averaging the outputs of several models.</dd></div>
+    <div><dt>Macro F1</dt><dd>F1 averaged over the 4 classes, each counting equally.</dd></div>
+    <div><dt>External validation</dt><dd>Testing on data from a different hospital.</dd></div>
+  </dl>
+  <p class="foot">Real numbers come from your Colab runs on 30 Oct and 4 Nov 2026 (ResNet50V2 Cells 2–6, ConvNeXt Cell 7). Paper details come from the pages linked in Stage 3, opened on 4 Nov 2026. Drawn MRI pictures are illustrations only.</p>
+</section>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt=n=>n.toLocaleString("en-US");
+
+/* ---------- pipeline track ---------- */
+$$("[data-go]").forEach(b=>b.addEventListener("click",()=>{const t=document.getElementById(b.dataset.go);if(t)t.scrollIntoView({behavior:reduce?"auto":"smooth"});}));
+const navLinks=$$(".stagenav a");
+function markNav(){let cur=null;for(const a of navLinks){const t=document.querySelector(a.getAttribute("href"));if(t&&t.getBoundingClientRect().top<140)cur=a;}navLinks.forEach(a=>a.classList.toggle("on",a===cur));}
+window.addEventListener("scroll",markNav,{passive:true});markNav();
+
+/* ---------- seeded random ---------- */
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+
+/* ---------- drawn MRI slice ---------- */
+const TUMOR={x:150,y:88,rx:24,ry:20};
+const base=document.createElement("canvas");base.width=240;base.height=240;
+(function drawBase(){
+  const c=base.getContext("2d"),r=rng(7);
+  c.fillStyle="#000";c.fillRect(0,0,240,240);
+  c.save();c.beginPath();c.ellipse(120,122,92,104,0,0,Math.PI*2);c.lineWidth=7;c.strokeStyle="#bfbfbf";c.stroke();c.restore();
+  c.save();c.beginPath();c.ellipse(120,122,84,96,0,0,Math.PI*2);c.lineWidth=4;c.strokeStyle="#2a2a2a";c.stroke();c.restore();
+  const g=c.createRadialGradient(120,122,10,120,122,92);g.addColorStop(0,"#8a8a8a");g.addColorStop(.75,"#6f6f6f");g.addColorStop(1,"#4a4a4a");
+  c.save();c.beginPath();c.ellipse(120,122,80,92,0,0,Math.PI*2);c.fillStyle=g;c.fill();c.clip();
+  for(let i=0;i<70;i++){const a=r()*Math.PI*2,d=20+r()*62,x=120+Math.cos(a)*d*0.95,y=122+Math.sin(a)*d*1.08;
+    c.beginPath();c.moveTo(x,y);for(let k=0;k<4;k++){c.lineTo(x+(r()-.5)*26,y+(r()-.5)*26);}c.lineWidth=1+r()*2;c.strokeStyle=r()<.5?"rgba(40,40,40,.55)":"rgba(170,170,170,.35)";c.stroke();}
+  c.fillStyle="#262626";c.beginPath();c.ellipse(108,122,9,24,-0.25,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(132,122,9,24,0.25,0,Math.PI*2);c.fill();
+  c.strokeStyle="rgba(30,30,30,.8)";c.lineWidth=2;c.beginPath();c.moveTo(120,34);c.lineTo(120,98);c.stroke();
+  const tg=c.createRadialGradient(TUMOR.x,TUMOR.y,4,TUMOR.x,TUMOR.y,TUMOR.rx);tg.addColorStop(0,"#5a5a5a");tg.addColorStop(.6,"#9a9a9a");tg.addColorStop(.85,"#f0f0f0");tg.addColorStop(1,"#bdbdbd");
+  c.beginPath();c.ellipse(TUMOR.x,TUMOR.y,TUMOR.rx,TUMOR.ry,0.4,0,Math.PI*2);c.fillStyle=tg;c.fill();
+  c.restore();
+})();
+const covered=document.createElement("canvas");covered.width=240;covered.height=240;
+(function(){const c=covered.getContext("2d");c.drawImage(base,0,0);const r=rng(11);
+  c.save();c.beginPath();c.ellipse(TUMOR.x,TUMOR.y,TUMOR.rx+2,TUMOR.ry+2,0.4,0,Math.PI*2);c.clip();c.fillStyle="#747474";c.fillRect(0,0,240,240);
+  for(let i=0;i<40;i++){c.fillStyle=r()<.5?"rgba(50,50,50,.35)":"rgba(160,160,160,.25)";c.fillRect(TUMOR.x-28+r()*56,TUMOR.y-24+r()*48,2+r()*4,2+r()*4);}c.restore();})();
+
+function drawSlice(cv,o){o=o||{};const c=cv.getContext("2d");c.save();c.fillStyle="#000";c.fillRect(0,0,240,240);
+  c.translate(120,120);if(o.rot)c.rotate(o.rot*Math.PI/180);if(o.flip)c.scale(-1,1);const z=o.zoom||1;c.scale(z,z);c.translate(-120,-120);
+  c.drawImage(o.cover?covered:base,0,0);
+  if(o.outline){c.beginPath();c.ellipse(TUMOR.x,TUMOR.y,TUMOR.rx+1,TUMOR.ry+1,0.4,0,Math.PI*2);c.lineWidth=3;c.strokeStyle="#f4a748";c.shadowColor="#f4a748";c.shadowBlur=10;c.stroke();c.shadowBlur=0;
+    c.globalAlpha=.28;c.fillStyle="#f4a748";c.fill();c.globalAlpha=1;}
+  if(o.heat){const hx=o.heat==="good"?TUMOR.x:78,hy=o.heat==="good"?TUMOR.y:190;const hg=c.createRadialGradient(hx,hy,2,hx,hy,46);
+    hg.addColorStop(0,"rgba(255,60,40,.75)");hg.addColorStop(.45,"rgba(255,190,40,.45)");hg.addColorStop(1,"rgba(40,120,255,0)");c.fillStyle=hg;c.fillRect(0,0,240,240);}
+  c.restore();
+  if(o.bright&&o.bright!==1){const im=c.getImageData(0,0,240,240),d=im.data;for(let i=0;i<d.length;i+=4){d[i]=Math.min(255,d[i]*o.bright);d[i+1]=Math.min(255,d[i+1]*o.bright);d[i+2]=Math.min(255,d[i+2]*o.bright);}c.putImageData(im,0,0);}
+  if(o.label){c.font="600 13px JetBrains Mono, monospace";c.fillStyle="rgba(6,10,19,.75)";c.fillRect(8,206,150,26);c.fillStyle="#f4a748";c.fillText(o.label,16,224);}
+}
+
+/* ---------- bars helper ---------- */
+function bars(el,rows,opt){opt=opt||{};el.innerHTML="";let mx=-1,mi=0;rows.forEach((r,i)=>{if(r.v>mx){mx=r.v;mi=i;}});
+  rows.forEach((r,i)=>{const d=document.createElement("div");d.className="barrow"+(i===mi&&!opt.nowin?" win":"");
+    d.innerHTML='<span class="lab">'+r.l+'</span><span class="trk"><span class="fill'+(r.blue?" blue":"")+'" style="width:'+(Math.max(0,Math.min(1,r.v))*100).toFixed(1)+'%"></span></span><span class="val tnum">'+(opt.fmt?opt.fmt(r.v):r.v.toFixed(3))+"</span>";el.appendChild(d);});}
+
+/* ---------- tower ---------- */
+const MODELS={
+  resnet:{name:"ResNet50V2",layers:190,locked:142,frozenTrain:8196,frozenLock:23564800,fineTrain:16097284,total:23572996,pool:"7×7×2048"},
+  convnext:{name:"ConvNeXt-Tiny",layers:133,locked:99,frozenTrain:3076,frozenLock:27820128,fineTrain:null,total:27823204,pool:"7×7×768"}
+};
+let tModel="resnet",tState="frozen";
+function renderTower(){const m=MODELS[tModel],T=$("#tower");T.innerHTML="";const nb=Math.round(m.layers/10),lockedBars=Math.round(m.locked/10);
+  const head=document.createElement("div");head.className="layer head"+(tState!=="pre"?" train":"");head.title="our head";T.appendChild(head);
+  const hl=document.createElement("span");hl.className="lbl";hl.textContent=tState==="pre"?"original head: 1,000 photo classes (removed)":"our head: pool → dropout → Dense(4)";T.appendChild(hl);
+  for(let i=nb-1;i>=0;i--){const d=document.createElement("div");d.className="layer";
+    if(tState==="frozen")d.classList.add("lock");
+    if(tState==="fine"){if(i>=lockedBars)d.classList.add("train");else d.classList.add("lock");}
+    T.appendChild(d);}
+  const bl=document.createElement("span");bl.className="lbl";bl.textContent=m.name+" body · "+m.layers+" layers · output "+m.pool;T.appendChild(bl);
+  if(tState==="pre"){$("#tTrain").textContent="—";$("#tLock").textContent=fmt(m.total-m.frozenTrain)+"+";$("#towerCap").textContent="As downloaded: trained by Google on ImageNet photos. We drop its 1,000-class head (include_top=False).";}
+  else if(tState==="frozen"){$("#tTrain").textContent=fmt(m.frozenTrain);$("#tLock").textContent=fmt(m.frozenLock);$("#towerCap").textContent="Step 1: only our head learns ("+fmt(m.frozenTrain)+" numbers). Every body layer is locked. Real numbers from your model summary.";}
+  else{const unl=m.layers-m.locked;if(m.fineTrain){$("#tTrain").textContent=fmt(m.fineTrain);$("#tLock").textContent=fmt(m.total-m.fineTrain);}else{$("#tTrain").textContent="measure";$("#tLock").textContent="measure";}
+    $("#towerCap").textContent="Step 2: the top "+unl+" of "+m.layers+" layers unlock (int(0.75 × "+m.layers+") = "+m.locked+" stay locked)."+(m.fineTrain?" Real numbers from your Cell 4 print.":" Your Cell 4-style print will show the exact count for ConvNeXt.");}
+}
+$$("[data-model]").forEach(b=>b.addEventListener("click",()=>{tModel=b.dataset.model;$$("[data-model]").forEach(x=>x.classList.toggle("on",x===b));renderTower();}));
+$$("[data-tstate]").forEach(b=>b.addEventListener("click",()=>{tState=b.dataset.tstate;$$("[data-tstate]").forEach(x=>x.classList.toggle("on",x===b));renderTower();}));
+renderTower();
+
+/* ---------- softmax ---------- */
+const CL=["glioma","meningioma","no tumor","pituitary"];
+function renderSoftmax(){const s=[parseFloat($("#gScore").value),0.3,-1.0,0.4];const e=s.map(Math.exp),S=e.reduce((a,b)=>a+b,0),p=e.map(v=>v/S);
+  bars($("#smBars"),CL.map((l,i)=>({l,v:p[i],blue:i!==0})));
+  $("#smWork").textContent="scores s   = ["+s.map(v=>v.toFixed(2)).join(", ")+"]\ne^s        = ["+e.map(v=>v.toFixed(2)).join(", ")+"]\nsum        = "+S.toFixed(2)+"\np = e^s/sum = ["+p.map(v=>v.toFixed(3)).join(", ")+"]   (adds to 1)\nloss if true class is glioma = −log("+p[0].toFixed(3)+") = "+(-Math.log(p[0])).toFixed(3);}
+$("#gScore").addEventListener("input",renderSoftmax);renderSoftmax();
+
+/* ---------- training loop ---------- */
+const stepLines=[[2],[5],[6],[3,4,7],[8],[9,10]];
+let lStep=0,lEpoch=1,lBatch=1,lTimer=null,fast=null;
+function paintLoop(){$$("#loop .lstep").forEach((d,i)=>d.classList.toggle("on",i===lStep));const want=stepLines[lStep];
+  $$("#loopCode .ln").forEach(l=>l.classList.toggle("hl",want.includes(+l.dataset.n)));
+  $("#cEp").textContent=lEpoch;$("#cBa").textContent=lBatch;
+  $("#cNote").textContent=lStep===4?"updating only the head's 8,196 numbers (Step 1)":lStep===5?"val check: no update, training=False":lStep===3?"tape gives dW only for watched weights":"weights that move: the head only (Step 1)";}
+function advance(){if(fast)return;
+  if(lStep<4){lStep++;}
+  else if(lStep===4){if(lBatch===2){lStep=0;fastForward();return;}lBatch++;lStep=0;}
+  else{lStep=0;lBatch=1;lEpoch=lEpoch>=5?1:lEpoch+1;}
+  paintLoop();}
+function fastForward(){let b=3;lStep=0;fast=setInterval(()=>{lBatch=b;paintLoop();b+=7;if(b>132){clearInterval(fast);fast=null;lBatch=132;lStep=5;paintLoop();}},reduce?0:40);}
+$("#loopStep").addEventListener("click",advance);
+$("#loopPlay").addEventListener("click",()=>{if(lTimer){clearInterval(lTimer);lTimer=null;$("#loopPlay").textContent="Play";$("#loopPlay").classList.remove("on");}else{lTimer=setInterval(advance,900);$("#loopPlay").textContent="Pause";$("#loopPlay").classList.add("on");}});
+paintLoop();
+
+/* ---------- ResNet curves (real) ---------- */
+const REAL={
+  acc:{val:[[1,.871],[5,.897],[6,.898],[7,.929],[8,.940],[9,.950],[10,.956]],train:[[1,.724],[5,.909],[10,.997]],lo:.70,hi:1.0,ticks:[.7,.8,.9,1.0],lab:"accuracy"},
+  loss:{val:[[1,.365],[5,.254],[6,.242],[10,.108]],train:[[1,.700],[5,.259]],lo:0,hi:.8,ticks:[0,.2,.4,.6,.8],lab:"loss"}
+};
+const RECORDED={acc:{val:[1,5,6,7,8,9,10],train:[1,5,10]},loss:{val:[1,5,6,10],train:[1,5]}};
+function drawCurve(kind){const d=REAL[kind],svg=$("#curve"),W=520,H=290,L=46,R=70,T=20,B=40;const x=e=>L+(e-1)*(W-L-R)/9,y=v=>T+(1-(v-d.lo)/(d.hi-d.lo))*(H-T-B);
+  let s="";d.ticks.forEach(t=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#1e2a44"/><text x="'+(L-8)+'" y="'+(y(t)+4)+'" fill="#5f6c88" font-size="10" text-anchor="end">'+t.toFixed(1)+"</text>";});
+  for(let e=1;e<=10;e++)s+='<text x="'+x(e)+'" y="'+(H-B+16)+'" fill="#5f6c88" font-size="10" text-anchor="middle">'+e+"</text>";
+  s+='<text x="'+((L+W-R)/2)+'" y="'+(H-6)+'" fill="#97a3bd" font-size="10" text-anchor="middle">epoch</text>';
+  s+='<line x1="'+x(5.5)+'" x2="'+x(5.5)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#f2c14e" stroke-dasharray="4 4"/><text x="'+(x(5.5)+5)+'" y="'+(T+10)+'" fill="#f2c14e" font-size="10">unfreeze top 25%</text>';
+  function series(pts,col,dash){let p="";for(let i=1;i<pts.length;i++){const gap=pts[i][0]-pts[i-1][0]>1;p+='<line x1="'+x(pts[i-1][0])+'" y1="'+y(pts[i-1][1])+'" x2="'+x(pts[i][0])+'" y2="'+y(pts[i][1])+'" stroke="'+col+'" stroke-width="2.5"'+(gap?' stroke-dasharray="4 5" opacity=".7"':"")+"/>";}
+    pts.forEach((q,i)=>{p+='<circle cx="'+x(q[0])+'" cy="'+y(q[1])+'" r="'+(i===pts.length-1?5:3.5)+'" fill="'+col+'"/>';});const lp=pts[pts.length-1];
+    p+='<text x="'+(x(lp[0])+9)+'" y="'+(y(lp[1])+4)+'" fill="'+col+'" font-size="11" font-weight="600">'+lp[1].toFixed(3)+"</text>";return p;}
+  s+=series(d.train,"#f4a748");s+=series(d.val,"#4ea3f2");
+  s+='<g font-size="10"><rect x="'+(L+8)+'" y="'+(H-B-34)+'" width="10" height="3" fill="#f4a748"/><text x="'+(L+22)+'" y="'+(H-B-30)+'" fill="#e9eef8">train '+d.lab+'</text><rect x="'+(L+8)+'" y="'+(H-B-18)+'" width="10" height="3" fill="#4ea3f2"/><text x="'+(L+22)+'" y="'+(H-B-14)+'" fill="#e9eef8">val '+d.lab+"</text></g>";
+  svg.innerHTML=s;}
+$$("[data-curve]").forEach(b=>b.addEventListener("click",()=>{$$("[data-curve]").forEach(x=>x.classList.toggle("on",x===b));drawCurve(b.dataset.curve);}));
+drawCurve("acc");
+
+/* ---------- attention toy ---------- */
+const actx=$("#attnCanvas");drawSlice(actx,{});
+const feats=[];(function(){const c=base.getContext("2d");for(let r=0;r<4;r++)for(let col=0;col<4;col++){const im=c.getImageData(col*60,r*60,60,60).data;let s=0;for(let i=0;i<im.length;i+=4)s+=im[i];const bright=s/(im.length/4)/255;
+  let inT=0,tot=0;for(let yy=r*60;yy<r*60+60;yy+=4)for(let xx=col*60;xx<col*60+60;xx+=4){tot++;const dx=(xx-TUMOR.x)/TUMOR.rx,dy=(yy-TUMOR.y)/TUMOR.ry;if(dx*dx+dy*dy<=1)inT++;}
+  feats.push([inT/tot,bright,r/3,col/3]);}})();
+const Wd=[3.0,1.0,0.5,0.5];
+const Qm=feats.map(f=>f.map((v,i)=>v*Wd[i])),Km=Qm;
+let qSel=null;
+(function(){const G=$("#attnGrid");for(let i=0;i<16;i++){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","patch "+(i+1));b.dataset.i=i;b.addEventListener("click",()=>selQ(i));G.appendChild(b);}})();
+function selQ(i){qSel=i;const d=4,sc=Km.map(k=>Qm[i].reduce((a,v,j)=>a+v*k[j],0)/Math.sqrt(d));const m=Math.max(...sc),ex=sc.map(v=>Math.exp(v-m)),S=ex.reduce((a,b)=>a+b,0),w=ex.map(v=>v/S);
+  $$("#attnGrid button").forEach((b,j)=>{b.classList.toggle("q",j===i);b.style.background="rgba(244,167,72,"+(Math.min(.85,w[j]*3.2)).toFixed(3)+")";b.textContent=w[j]>=.08?w[j].toFixed(2):"";});
+  const order=w.map((v,j)=>[v,j]).sort((a,b)=>b[0]-a[0]).slice(0,5);
+  bars($("#attnBars"),order.map(([v,j])=>({l:"× v patch "+(j+1),v})),{fmt:v=>v.toFixed(3)});
+  const top=order[0][1],q=Qm[i],k=Km[top];
+  $("#attnWork").textContent="query patch "+(i+1)+":  q = ["+q.map(v=>v.toFixed(2)).join(", ")+"]\nbest key patch "+(top+1)+": k = ["+k.map(v=>v.toFixed(2)).join(", ")+"]\nq·k = "+q.reduce((a,v,j)=>a+v*k[j],0).toFixed(3)+"   ÷ √d = ÷ √4 = ÷ 2  →  score "+sc[top].toFixed(3)+"\nsoftmax over all 16 scores  →  weight "+w[top].toFixed(3)+"\noutput of patch "+(i+1)+" = Σ weight × v  (the weighted mix of the patches above)";}
+const tumorPatch=feats.reduce((bi,f,i,a)=>f[0]>a[bi][0]?i:bi,0);selQ(tumorPatch);
+
+/* ---------- three words ---------- */
+drawSlice($("#cvClass"),{label:"glioma 0.93"});drawSlice($("#cvSeg"),{outline:true});drawSlice($("#cvAug"),{rot:10,flip:true,zoom:1.08,bright:1.15});
+
+/* ---------- augmentation lab ---------- */
+const augOn={flip:true,rot:true,zoom:true,bright:true};let augSeed=3;
+function renderAug(){const S=$("#augStrip");S.innerHTML="";const r=rng(augSeed);
+  for(let i=0;i<5;i++){const f=document.createElement("figure"),cv=document.createElement("canvas");cv.width=240;cv.height=240;let o={},cap=[];
+    if(i>0){if(augOn.flip&&r()<.5){o.flip=true;cap.push("flip");}if(augOn.rot){o.rot=Math.round((r()*20-10));cap.push((o.rot>0?"+":"")+o.rot+"°");}
+      if(augOn.zoom){o.zoom=+(0.9+r()*0.2).toFixed(2);cap.push("×"+o.zoom);}if(augOn.bright){o.bright=+(0.8+r()*0.4).toFixed(2);cap.push("b "+o.bright);}}
+    drawSlice(cv,o);const fc=document.createElement("figcaption");fc.textContent=i===0?"original":(cap.join(" · ")||"no change");f.appendChild(cv);f.appendChild(fc);S.appendChild(f);}}
+$$("[data-aug]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.aug;augOn[k]=!augOn[k];b.classList.toggle("on",augOn[k]);renderAug();}));
+$("#augNew").addEventListener("click",()=>{augSeed+=17;renderAug();});renderAug();
+
+/* ---------- ensemble ---------- */
+bars($("#ensBars"),[{l:"model A",v:.60,blue:true},{l:"model B",v:.80,blue:true},{l:"model C",v:.70,blue:true},{l:"average",v:.70}],{nowin:true,fmt:v=>"glioma "+v.toFixed(2)});
+$$("#ensBars .val").forEach(v=>{v.style.whiteSpace="nowrap";});$$("#ensBars .barrow").forEach(r=>r.style.gridTemplateColumns="70px minmax(0,1fr) 92px");
+
+
+/* ---------- Stage 2 notebook, drawn ---------- */
+const NB=[
+ {n:"1 SETUP",t:"instant",k:"def-free: it runs",j:"Opens the fridge: connects Drive, unzips the pictures, checks every path exists.",out:"prints 1.0 (every path found)"},
+ {n:"2 LOADER",t:"instant",k:"writes recipes",j:"Defines load() and make_ds(): the conveyor belt from file to batches of 32, with two empty plug-in spots (prep, augment).",out:"prints nothing"},
+ {n:"3 LOGGING",t:"instant",k:"writes recipes",j:"Defines score() and log_stage2(): after a run it writes one row in the results CSV and saves the model, curves and predictions.",out:"prints nothing"},
+ {n:"4 HYBRID",t:"instant",k:"writes recipes",j:"Defines build_hybrid() (ConvNeXt + attention + head) and train_hybrid() (step 1 frozen, step 2 fine-tune). Only the recipes are written here, nothing is cooked.",out:"prints nothing, takes under a second"},
+ {n:"5 AUGMENT",t:"instant",k:"writes a recipe",j:"Defines augment_flip(): mirror a picture left-right with 50% chance. The cell must be run, or RUN says it is not defined.",out:"prints nothing"},
+ {n:"6 RUN",t:"about 13 min",k:"COOKS",j:"Sets experiment, seed, prep, augment. Builds the three datasets, calls build_hybrid(), calls train_hybrid() (the slow part), then log_stage2() writes the result row.",out:"prints the result row: experiment, seed, val_acc, macro_f1, recalls, gap"}
+];
+(function(){const B=$("#nbCells"),I=$("#nbInfo");
+  function pick(i){$$("#nbCells .btn").forEach((b,k)=>b.classList.toggle("on",k===i));const c=NB[i];
+    I.innerHTML='<span class="eyebrow">'+c.n+' · '+c.t+'</span><p style="font-style:normal;color:var(--text)">'+c.j+'</p><p>Output: '+c.out+'</p>';}
+  NB.forEach((c,i)=>{const b=document.createElement("button");b.className="btn";b.textContent=c.n;b.addEventListener("click",()=>pick(i));B.appendChild(b);});
+  pick(5);
+})();
+let bPrep=false,bAug=true,bEp=1;
+const BELT=[["load","h0"],["prep","p"],["cache","c"],["shuffle","s"],["augment","a"],["batch 32","h0"],["model","h"]];
+function renderBelt(){const F=$("#beltFlow");F.innerHTML="";
+  BELT.forEach((x,i)=>{if(i)F.insertAdjacentHTML("beforeend",'<span class="ar">→</span>');
+    const on=(x[1]==="p"&&bPrep)||(x[1]==="a"&&bAug);const off=(x[1]==="p"&&!bPrep)||(x[1]==="a"&&!bAug);
+    F.insertAdjacentHTML("beforeend",'<span class="b'+(x[1]==="h"?" h":"")+'" style="'+(on?"border-color:var(--amber);color:var(--amber)":"")+(off?"opacity:.4":"")+'">'+x[0]+'</span>');});
+  const r=rng(bEp*97+5),flipped=bAug&&r()<.5;
+  drawSlice($("#cvAlbum"),{bright:bPrep?1.35:1,label:bPrep?"prep applied once":"no prep"});
+  drawSlice($("#cvSeen"),{bright:bPrep?1.35:1,flip:flipped,label:flipped?"flipped this epoch":"as is this epoch"});
+  $("#bEp").textContent=bEp;
+  $("#beltNote").textContent="Before the cache (load, prep) the work is done once and saved. After it (shuffle, augment) it is redone every epoch. The brightness change here is only a drawn stand-in for prep, not real CLAHE. The picture is drawn, not a real MRI.";}
+$("#bPrep").addEventListener("click",e=>{bPrep=!bPrep;e.target.textContent="prep: "+(bPrep?"on":"off");e.target.classList.toggle("on",bPrep);renderBelt();});
+$("#bAug").addEventListener("click",e=>{bAug=!bAug;e.target.textContent="augment: flip "+(bAug?"on":"off");e.target.classList.toggle("on",bAug);renderBelt();});
+$("#bEpoch").addEventListener("click",()=>{bEp++;renderBelt();});renderBelt();
+const RES=[
+ {l:"base s1",n:720,vl:.1468,g:.0323,v:"reference"},
+ {l:"base (Tala)",n:719,vl:.1466,g:.0336,v:"same code: 1 picture noise"},
+ {l:"flip s1",n:722,vl:.1216,g:.0293,v:"tie (+2)"},
+ {l:"flip s2",n:720,vl:.1258,g:.0320,v:"tie (0)"},
+ {l:"full aug",n:705,vl:.1678,g:.0204,v:"worse (−15)"},
+ {l:"CLAHE",n:712,vl:.1323,g:.0425,v:"worse (−7 vs her base)"},
+ {l:"Z-score",n:713,vl:.1456,g:.0417,v:"worse (−6 vs her base)"}];
+(function(){bars($("#resBars"),RES.map((r,i)=>({l:r.l,v:(r.n-695)/(725-695),blue:i===1||i>=5})),{nowin:true,fmt:v=>String(Math.round(v*30+695))});
+  $$("#resBars .barrow").forEach(r=>r.style.gridTemplateColumns="86px minmax(0,1fr) 40px");
+  $("#resRows").innerHTML=RES.map(r=>"<tr><td>"+r.l+'</td><td class="num">'+r.n+'/744</td><td class="num">'+r.vl.toFixed(4)+'</td><td class="num">'+r.g.toFixed(3)+"</td><td>"+r.v+"</td></tr>").join("");})();
+
+/* ---------- hide test ---------- */
+const HIDE={0:{good:[.93,.04,.01,.02],bad:[.93,.04,.01,.02]},1:{good:[.18,.12,.62,.08],bad:[.86,.07,.03,.04]}};
+function renderHide(h){drawSlice($("#cvHide"),{cover:h===1});const g=HIDE[h].good,b=HIDE[h].bad;
+  bars($("#hideBars"),[{l:"uses tumor",v:g[0],blue:true},{l:"shortcut",v:b[0]}],{nowin:true,fmt:v=>"glioma "+v.toFixed(2)});
+  $$("#hideBars .barrow").forEach(r=>r.style.gridTemplateColumns="84px minmax(0,1fr) 92px");
+  const p=document.createElement("p");p.className="cap";p.textContent=h===1?"Tumor hidden. The honest model drops to 0.18 for glioma (it now says no tumor 0.62). The shortcut model still says glioma 0.86, without seeing the tumor.":"Both models say glioma when the tumor is visible, so accuracy alone can't tell them apart.";$("#hideBars").appendChild(p);}
+$$("[data-hide]").forEach(b=>b.addEventListener("click",()=>{$$("[data-hide]").forEach(x=>x.classList.toggle("on",x===b));renderHide(+b.dataset.hide);}));renderHide(0);
+
+/* ---------- rotation ---------- */
+function drawRotChart(a){const W=300,H=180,L=36,R=12,T=14,B=30,x=v=>L+v/45*(W-L-R),y=v=>T+(1-(v-.5)/.5)*(H-T-B);let s="";
+  [.5,.75,1].forEach(t=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#1e2a44"/><text x="'+(L-6)+'" y="'+(y(t)+4)+'" fill="#5f6c88" font-size="9" text-anchor="end">'+t.toFixed(2)+"</text>";});
+  [0,15,30,45].forEach(t=>{s+='<text x="'+x(t)+'" y="'+(H-B+14)+'" fill="#5f6c88" font-size="9" text-anchor="middle">'+t+"°</text>";});
+  s+='<path d="M'+x(0)+" "+y(.956)+" L"+x(45)+" "+y(.935)+'" stroke="#5dd39e" stroke-width="2" stroke-dasharray="5 4" fill="none"/>';
+  let p="M"+x(0)+" "+y(.956);for(let v=3;v<=45;v+=3){p+=" L"+x(v)+" "+y(.956-0.42*(1-Math.exp(-v/16)));}s+='<path d="'+p+'" stroke="#f07878" stroke-width="2" stroke-dasharray="5 4" fill="none"/>';
+  s+='<text x="'+(W-R)+'" y="'+(y(.935)-6)+'" fill="#5dd39e" font-size="9" text-anchor="end">robust (example)</text><text x="'+(W-R)+'" y="'+(y(.58)+14)+'" fill="#f07878" font-size="9" text-anchor="end">fragile (example)</text>';
+  s+='<circle cx="'+x(0)+'" cy="'+y(.956)+'" r="5" fill="#4ea3f2"/><text x="'+(x(0)+8)+'" y="'+(y(.956)-6)+'" fill="#4ea3f2" font-size="9">0.956 real</text>';
+  s+='<line x1="'+x(a)+'" x2="'+x(a)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#f4a748"/>';$("#rotChart").innerHTML=s;}
+function renderRot(){const a=+$("#rotAng").value;$("#rotVal").textContent=a+"°";drawSlice($("#cvRot"),{rot:a});drawRotChart(a);}
+$("#rotAng").addEventListener("input",renderRot);renderRot();
+
+/* ---------- precision / recall ---------- */
+(function(){const svg=$("#prSvg");let s="";const truth=[1,1,1,1,1,1,1,1,0,0],pred=[1,1,1,1,1,1,0,0,1,0];
+  s+='<text x="0" y="14" fill="#97a3bd" font-size="11">real class</text><text x="0" y="114" fill="#97a3bd" font-size="11">model says</text>';
+  for(let i=0;i<10;i++){const x=10+i*50;const t=truth[i],p=pred[i];
+    s+='<rect x="'+x+'" y="24" width="40" height="40" rx="6" fill="'+(t?"rgba(244,167,72,.25)":"#111b30")+'" stroke="'+(t?"#f4a748":"#1e2a44")+'"/><text x="'+(x+20)+'" y="49" fill="#e9eef8" font-size="10" text-anchor="middle">'+(t?"M":"other")+"</text>";
+    s+='<rect x="'+x+'" y="124" width="40" height="40" rx="6" fill="'+(p?"rgba(78,163,242,.25)":"#111b30")+'" stroke="'+(p?"#4ea3f2":"#1e2a44")+'"/><text x="'+(x+20)+'" y="149" fill="#e9eef8" font-size="10" text-anchor="middle">'+(p?"M":"other")+"</text>";
+    const ok=t===p;s+='<text x="'+(x+20)+'" y="94" fill="'+(ok?"#5dd39e":"#f07878")+'" font-size="14" text-anchor="middle">'+(ok?"✓":"✗")+"</text>";}
+  s+='<text x="0" y="192" fill="#5f6c88" font-size="10">M = meningioma. ✗ under a real M = missed (lowers recall); ✗ under "other" = false alarm (lowers precision).</text>';svg.innerHTML=s;})();
+
+/* ---------- grad-cam ---------- */
+function renderCam(k){drawSlice($("#cvCam"),{heat:k});}
+$$("[data-cam]").forEach(b=>b.addEventListener("click",()=>{$$("[data-cam]").forEach(x=>x.classList.toggle("on",x===b));renderCam(b.dataset.cam);}));renderCam("good");
+
+/* ---------- UI sketch ---------- */
+drawSlice($("#cvUi"),{heat:"good"});
+bars($("#uiBars"),[{l:"glioma",v:.91},{l:"meningioma",v:.05,blue:true},{l:"no tumor",v:.01,blue:true},{l:"pituitary",v:.03,blue:true}]);
+
+/* ---------- flashcards ---------- */
+const QA=[
+["Why transfer learning instead of training from scratch?","We have 4,211 training images. ResNet50V2 has about <b>23.6 million</b> weights; trained from random on so few images it would memorise them. The pretrained body already detects edges, textures and shapes, so we reuse it and learn only what's specific to MRI."],
+["Why freeze first and then fine-tune?","The new head starts random, so its early errors are large. If the body were unlocked at that point, those errors would flow back and damage the pretrained filters. So we train the head first (lr 1e-3), then unlock the top 25% with lr 1e-5. Early layers stay frozen because edges and textures are general; top layers are task-specific."],
+["Why is the fine-tuning learning rate 100× smaller?","Small steps adjust the pretrained weights instead of overwriting them. A large rate would erase what the model learned on ImageNet (catastrophic forgetting)."],
+["Why GlobalAveragePooling instead of Flatten?","Flatten would feed 7 × 7 × 2,048 = 100,352 values into Dense(4): 401,412 weights for a 4-class head, which overfits easily. Average pooling gives 2,048 values, so the head has 8,196 weights. That's exactly our trainable count in step 1."],
+["What does dropout do, and is it on at test time?","During training it randomly zeroes 30% of the pooled features at each step, so the head can't rely on a few of them. At validation and test it is off, because we call the model with <b>training=False</b>."],
+["Why softmax and sparse categorical cross-entropy?","Softmax turns the 4 scores into probabilities that add up to 1. Cross-entropy is −log of the probability given to the true class, so being confidently wrong is punished heavily. It is 'sparse' because our labels are integers 0–3, not one-hot vectors."],
+["Why do you need a validation set if you have a test set?","Every decision we make (which model, which learning rate, when to stop) uses the validation set, so the model is indirectly tuned to it. The test set is never used to decide anything, so it gives an unbiased final score. We open it once."],
+["How did you prevent data leakage?","We removed exact duplicates inside the training set and training copies of test images, and every model uses one shared split file. Limitation: near-duplicates (the same slice with small changes) were not checked."],
+["Why do all models use the same settings?","So that differences in the comparison table come from the architecture, not from extra epochs or a different head. In stage 1, only the model changes."],
+["Why 5 epochs?","Validation accuracy was already flattening (0.950 → 0.956 in the last fine-tuning epochs) while training accuracy reached 0.997, so more epochs would mainly increase overfitting. It also gives every model the same Colab budget. Epochs or early stopping can be tuned later."],
+["Your train accuracy is 0.997 and validation 0.956. Is that a problem?","It's mild overfitting: the model fits the training images better than new ones. We address it with augmentation and dropout tuning in stage 2, and show the gap shrinking."],
+["Why is meningioma the weakest class?","It has the lowest recall (0.904). It's confused with glioma (7) and pituitary (9), and 3 meningiomas were called no tumor. Our hypothesis is that some views make these tumors look alike; we test it with per-view results rather than assume it."],
+["What is a skip connection?","In ResNet, a block outputs F(x) + x. The gradient can flow directly through the '+ x' path, so very deep networks still train without vanishing gradients."],
+["Why ConvNeXt?","It's a modern CNN (2022) that redesigns ResNet using lessons from Transformers: large 7 × 7 depthwise convolutions, LayerNorm and GELU. It's on the doctor's lecture 17 slide as the modern direction, and it lets us compare a classic CNN with a modern one under the same recipe."],
+["What is attention?","Attention(Q, K, V) = softmax(QKᵀ / √d) V. Each patch scores every other patch (query · key), softmax turns the scores into weights, and the output is the weighted mix of the patches' values. Unlike a conv window, it relates distant regions in one step. Our hybrid applies it to the CNN's 7 × 7 feature grid."],
+["Why not XGBoost or an RNN?","XGBoost works on tables of features, not raw pixels. RNNs are built for sequences, and one 2D slice isn't a sequence. Attention and hybrids are the image-appropriate 'modern' choice."],
+["How do you know augmentation helped?","An ablation: the same model, split and recipe, with and without augmentation. We report the change in validation accuracy, in the train–validation gap, and per class. Augmentation is applied only to training images."],
+["What's the difference between segmentation and classification?","Classification gives one label per image. Segmentation labels every pixel, i.e. it draws the tumor's outline. BRISC has masks for segmentation; our task is classification, and we use the masks for our hide-the-tumor test and to check Grad-CAM."],
+["Papers already get 99%. What's new in your work?","They report accuracy but don't test why the model is right. We hide the tumor using the expert masks, with matched controls, and measure the effect per class and per view, then check rotation and a second hospital. That's a causal test; heatmaps only show correlation."],
+["How do you know the model looks at the tumor?","Two pieces of evidence. Grad-CAM heat measured against the masks shows where it looks. Hiding the tumor shows whether it needs the tumor. If accuracy stays high with the tumor hidden, the model is using a shortcut."],
+["Is your result reliable with one split?","It's one split and one seed, which is a stated limitation. If time allows we repeat the best model with 3 seeds and report the mean ± standard deviation, and the 1,000 test images are used only once."],
+["What's the most dangerous error, and how many did you make?","Calling a tumor 'no tumor'. On validation, ResNet did this 4 times (3 meningioma, 1 pituitary). We track it for every model, because accuracy alone hides it."]
+];
+(function(){const C=$("#cards");QA.forEach((q,i)=>{const d=document.createElement("details");d.className="fc";d.innerHTML='<summary><span class="n">Q'+String(i+1).padStart(2,"0")+'</span><span>'+q[0]+'</span><span class="pl">+</span></summary><div class="a"><p>'+q[1]+"</p></div>";C.appendChild(d);});})();
+})();
+</script>
+
+</body></html>
