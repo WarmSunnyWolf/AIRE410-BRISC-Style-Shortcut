@@ -2,9 +2,9 @@
 
 Code for the AIRE410 Deep Learning project (Abu Dhabi University, Al Ain Campus, Fall 2026), supervised by Dr. Sajid Gul Khawaja.
 
-Authors: Shahd Abughanam (1094692) and Tala (1093957).
+Authors: Shahd Abughanam and Tala.
 
-The paper is in `paper/AIRE410_Journal_Paper.pdf`.
+The paper is available from the authors on request.
 
 ## What the study shows
 - A ConvNeXt-Tiny classifier reaches 98.57% on the BRISC 2025 test set but 80.73% on 2,498 BDNeuro-MRI images that are not in BRISC.
