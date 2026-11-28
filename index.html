@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style, Not Anatomy: BRISC 2025 Results</title>
+<meta name="description" content="Stages and results of the AIRE410 BRISC 2025 brain tumor MRI classification study.">
+<style>
+:root{--bg:#f7f8fa;--card:#ffffff;--text:#1b2330;--muted:#5b6575;--line:#e2e6ec;--accent:#1f4e8c;--accent2:#2f7d5b;--warn:#a0441f;--bar:#c9d3e0}
+@media (prefers-color-scheme:dark){:root{--bg:#10141a;--card:#171c24;--text:#e6e9ee;--muted:#9aa4b2;--line:#2a313c;--accent:#7fb0f0;--accent2:#6cc79a;--warn:#f09a72;--bar:#3a4556}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header .wrap{padding:36px 20px 24px}
+.kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:28px;line-height:1.25;margin:8px 0 10px}
+.authors{color:var(--muted);margin:0}
+.links{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+.links a{font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;color:var(--accent);text-decoration:none}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:18px;overflow-x:auto;padding:10px 20px;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:13px}
+nav a:hover{color:var(--accent)}
+main .wrap{padding:28px 20px 60px}
+section{margin:0 0 40px}
+h2{font-size:21px;margin:0 0 4px}
+h2 .tag{font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-right:8px;vertical-align:middle}
+.lead{color:var(--muted);margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 0 36px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.tile .v{font-size:24px;font-weight:700}
+.tile .v .to{color:var(--accent2)}
+.tile .l{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 16px}
+.card h3{font-size:16px;margin:0 0 8px}
+.card p{margin:0 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:12.5px}
+tr.best td{font-weight:700}
+.note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.verdict{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;margin-left:6px}
+.pass{color:var(--accent2);border:1px solid var(--accent2)}
+.fail{color:var(--warn);border:1px solid var(--warn)}
+figure{margin:12px 0 0}
+figure img{width:100%;height:auto;border-radius:6px;border:1px solid var(--line);background:#000}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+.bars{display:grid;grid-template-columns:120px 1fr 56px;gap:6px 10px;align-items:center;font-size:13px}
+.bar{height:14px;background:var(--bar);border-radius:3px;position:relative}
+.bar span{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:3px}
+.bar.e span{background:var(--accent2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}h1{font-size:23px}.bars{grid-template-columns:90px 1fr 50px}}
+footer{border-top:1px solid var(--line);background:var(--card)}
+footer .wrap{padding:22px 20px;font-size:12.5px;color:var(--muted)}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="kicker">AIRE410 Deep Learning · Abu Dhabi University, Al Ain Campus · Fall 2026</div>
+<h1>Style, Not Anatomy: Diagnosing and Reducing an Image-Style Shortcut in Brain Tumor MRI Classifiers Trained on BRISC 2025</h1>
+<p class="authors">Shahd Abughanam and Tala · Department of Computer Engineering · Supervised by Dr. Sajid Gul Khawaja</p>
+<div class="links"><a href="https://github.com/WarmSunnyWolf/AIRE410-BRISC-Style-Shortcut">Code on GitHub</a><a href="https://github.com/WarmSunnyWolf/AIRE410-BRISC-Style-Shortcut/tree/main/notebooks">Notebooks</a></div>
+</div></header>
+
+<nav><div class="wrap">
+<a href="#summary">Summary</a><a href="#data">Stage 0 · Data</a><a href="#s1">Stage 1 · Screening</a><a href="#s2">Stage 2 · Recipe</a><a href="#s3">Stage 3 · Test</a><a href="#s4">Stage 4 · Diagnosis</a><a href="#fix">Stage 4 · Remedies</a><a href="#robust">Robustness</a><a href="#pit">PitMRI</a><a href="#cost">Cost</a><a href="#ui">Interface</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<section id="summary">
+<h2>Summary</h2>
+<p class="lead">A ConvNeXt-Tiny classifier is almost perfect on BRISC 2025 but loses about 18 points on images from a new hospital. Diagnostic tests trace the loss to a class-correlated image style in BRISC. Intensity standardization with random style augmentation (E1) recovers part of the loss at no extra cost. All values are means of three seeds; choices used validation data only, and every test set was scored once.</p>
+<div class="tiles">
+<div class="tile"><div class="v">98.60%</div><div class="l">BRISC test accuracy, E1 (plain model 98.57%)</div></div>
+<div class="tile"><div class="v">80.7% <span class="to">→ 85.3%</span></div><div class="l">BDNeuro accuracy, plain → E1 (2,498 new images)</div></div>
+<div class="tile"><div class="v">0.58 <span class="to">→ 0.86</span></div><div class="l">BDNeuro pituitary recall, plain → E1</div></div>
+<div class="tile"><div class="v">5.4% <span class="to">→ 57.6%</span></div><div class="l">Pituitary tumors found on PitMRI, plain → E1</div></div>
+</div>
+</section>
+
+<section id="data">
+<h2><span class="tag">Stage 0</span>Data and leakage audit</h2>
+<p class="lead">Exact and near-duplicate checks were run before any test set was opened.</p>
+<div class="grid2">
+<div class="card"><h3>Datasets</h3><div class="scroll"><table>
+<tr><th>Dataset</th><th>Use</th><th>Images</th></tr>
+<tr><td>BRISC 2025</td><td>train / val / test</td><td>4,211 / 744 / 1,000</td></tr>
+<tr><td>BRISC duplicate-free test</td><td>test</td><td>865</td></tr>
+<tr><td>BDNeuro-MRI (new images only)</td><td>external test</td><td>2,498</td></tr>
+<tr><td>PitMRI (pituitary only)</td><td>external test</td><td>408 (136 patients)</td></tr>
+</table></div><p class="note">Classes: glioma, meningioma, no tumor, pituitary tumor. Planes: axial, coronal, sagittal.</p></div>
+<div class="card"><h3>Audit findings</h3>
+<p><b>Exact copies (SHA-256):</b> 45 duplicate training files removed; the official 1,000-image test set was kept unchanged.</p>
+<p><b>Near copies (16×16 difference hash, 20 bits):</b> 12.4% of test images vs 2.8% of validation images had a close training match. 135 test images were removed, 102 of them meningioma.</p>
+<p><b>BDNeuro overlap:</b> 2,813 BDNeuro files are byte-identical to BRISC files; only the 2,498 images more than 20 bits from every BRISC image were kept.</p></div>
+</div>
+<figure><img src="assets/masks.jpg" alt="BRISC slices with expert tumor masks outlined"><figcaption>BRISC training slices with the expert tumor mask outlined (notebook output).</figcaption></figure>
+</section>
+
+<section id="s1">
+<h2><span class="tag">Stage 1</span>Backbone screening</h2>
+<p class="lead">Same head (global average pooling, dropout 0.3, softmax) and the same short budget (5 + 5 epochs) for every model. Validation accuracy, 744 images.</p>
+<div class="card scroll"><table>
+<tr><th>Model</th><th>Frozen backbone</th><th>Fine-tuned</th></tr>
+<tr class="best"><td>ConvNeXt-Tiny + attention (hybrid)</td><td>0.957</td><td>0.966</td></tr>
+<tr><td>ResNet50V2</td><td>0.905</td><td>0.960</td></tr>
+<tr><td>VGG16</td><td>0.884</td><td>0.956</td></tr>
+<tr><td>ConvNeXt-Tiny</td><td>0.887</td><td>0.941</td></tr>
+<tr><td>EfficientNetV2B0</td><td>0.893</td><td>0.913</td></tr>
+<tr><td>MobileNetV3Large</td><td>0.910</td><td>0.898</td></tr>
+</table><p class="note">The hybrid led ResNet50V2 by 5 images (about one standard error). VGG16 used BRISC's own folders rather than the shared split file, so this table is a screening result.</p></div>
+</section>
+
+<section id="s2">
+<h2><span class="tag">Stage 2</span>Recipe search on validation</h2>
+<p class="lead">One change per run, correct validation images out of 744 (seeds 1/2/3 where run).</p>
+<div class="grid2">
+<div class="card scroll"><h3>Preprocessing, augmentation, tuning</h3><table>
+<tr><th>Change</th><th>Correct</th><th>Kept</th></tr>
+<tr><td>Baseline (longer budget)</td><td>720 / 712 / 711</td><td>–</td></tr>
+<tr><td>Full augmentation</td><td>705</td><td>no</td></tr>
+<tr><td>Flip only</td><td>722 / 720 / 721</td><td>yes</td></tr>
+<tr><td>CLAHE</td><td>712 / 713 / 707</td><td>no</td></tr>
+<tr><td>Z-score normalization</td><td>713 / 714 / 709</td><td>no</td></tr>
+<tr><td>Fine-tune lr 1e-4</td><td>728 / 728 / 730</td><td>–</td></tr>
+<tr class="best"><td>Fine-tune lr 5e-4</td><td>738 / 736 / 738</td><td>yes</td></tr>
+<tr><td>Unfrozen 10% / 25% / 50%</td><td>733 / 738 / 729</td><td>25%</td></tr>
+<tr><td>Dropout 0.5</td><td>736 / 728</td><td>no</td></tr>
+</table><p class="note">CLAHE and z-score were compared with a same-account baseline of 719.</p></div>
+<div class="card scroll"><h3>Final recipe: architecture comparison</h3><table>
+<tr><th>Model</th><th>Correct (s1/s2/s3)</th><th>Mean</th></tr>
+<tr><td>ConvNeXt-Tiny + attention</td><td>738 / 736 / 738</td><td>737.3</td></tr>
+<tr><td>ResNet50V2</td><td>738 / 738 / 734</td><td>736.7</td></tr>
+<tr class="best"><td>ConvNeXt-Tiny (chosen)</td><td>737 / 737 / 734</td><td>736.0</td></tr>
+</table><p class="note">McNemar tests show no significant difference, so the simplest model was chosen. Final recipe: flip only, step 1 Adam 1e-3, step 2 top 25% unfrozen with Adam 5e-4, dropout 0.3, early stopping (patience 5).</p>
+<figure><img src="assets/augmentation.jpg" alt="Full augmentation examples"><figcaption>The rejected full augmentation (notebook output).</figcaption></figure></div>
+</div>
+</section>
+
+<section id="s3">
+<h2><span class="tag">Stage 3</span>Sealed test, opened once</h2>
+<div class="card scroll"><table>
+<tr><th>Model</th><th>BRISC 1,000</th><th>BRISC 865 (duplicate-free)</th><th>BDNeuro 2,498</th><th>BDNeuro macro F1</th></tr>
+<tr><td>ConvNeXt-Tiny</td><td>98.57 ± 0.55</td><td>98.34 ± 0.64</td><td>80.73 ± 2.49</td><td>0.769</td></tr>
+<tr><td>ResNet50V2</td><td>98.63 ± 0.40</td><td>98.46 ± 0.48</td><td>77.41 ± 2.83</td><td>0.747</td></tr>
+</table><p class="note">Removing near copies changed accuracy by only 0.2 points. On the new hospital, pituitary recall was 0.577, and 27.6% of pituitary images were called no tumor.</p></div>
+</section>
+
+<section id="s4">
+<h2><span class="tag">Stage 4</span>Diagnosis: what does the model use?</h2>
+<div class="grid2">
+<div class="card scroll"><h3>Step A · Tumor erasing (BRISC test)</h3><table>
+<tr><th>Correct predictions kept</th><th>Glioma</th><th>Meningioma</th><th>Pituitary</th></tr>
+<tr><td>Random region erased</td><td>.994</td><td>.998</td><td>1.000</td></tr>
+<tr><td>Tumor erased</td><td>.977</td><td>.538</td><td>.990</td></tr>
+<tr><td>Tumor only</td><td>.947</td><td>.253</td><td>.000</td></tr>
+</table><p class="note">Pituitary is still predicted after the tumor is erased, and never from the tumor alone. ResNet50V2 shows the same pattern (.975 after erasing).</p></div>
+<div class="card"><h3>Steps C and D · Where is the cue?</h3>
+<p><b>C · Ring and position:</b> erasing the tumor plus a 16-pixel ring kept 0.957 of pituitary predictions; shifts of 20–40 pixels kept recall at 0.978–0.992. The cue is not around the tumor and not its position.</p>
+<p><b>D · Image style:</b> a random forest that sees only image statistics (size, file size, brightness, black border; no anatomy) reaches <b>75.6%</b> on BRISC but <b>25.7%</b> (chance) on BDNeuro. Pituitary AUC falls from 0.956 to 0.726.</p></div>
+</div>
+<figure><img src="assets/erase.jpg" alt="Original, tumor erased, random region erased and tumor only versions"><figcaption>The four versions used in Step A, one per tumor class (notebook output).</figcaption></figure>
+</section>
+
+<section id="fix">
+<h2><span class="tag">Stage 4</span>Remedies and ablation</h2>
+<p class="lead">B forces the heat map into the tumor (mask-guided loss). E1 standardizes every image (crop to head, grey, percentile stretch) and adds random gamma, contrast, brightness, resolution and noise in training. E2 adds counterfactual images to E1. F keeps the standardization but removes the style changes.</p>
+<div class="card scroll"><table>
+<tr><th>Arm</th><th>BRISC 1,000</th><th>BRISC 865</th><th>BDNeuro</th><th>Macro F1</th><th>Pituitary recall</th><th>Verdict</th></tr>
+<tr><td>Plain ConvNeXt-Tiny</td><td>98.57</td><td>98.34</td><td>80.73</td><td>0.769</td><td>0.577</td><td>reference</td></tr>
+<tr><td>B · mask-guided</td><td>99.23</td><td>99.11</td><td>78.08</td><td>0.719</td><td>0.372</td><td><span class="verdict fail">FAIL</span></td></tr>
+<tr class="best"><td>E1 · standardized + style</td><td>98.60</td><td>98.38</td><td>85.33</td><td>0.827</td><td>0.863</td><td><span class="verdict pass">PASS</span></td></tr>
+<tr><td>E2 · E1 + counterfactuals</td><td>98.40</td><td>98.19</td><td>83.52</td><td>0.810</td><td>0.821</td><td><span class="verdict pass">PASS</span></td></tr>
+<tr><td>F · standardized only</td><td>98.80</td><td>98.69</td><td>77.25</td><td>0.736</td><td>0.547</td><td>ablation</td></tr>
+</table><p class="note">Accuracy in %, mean of 3 seeds. E1 vs plain on BDNeuro (McNemar): better on seeds 1 and 2 (p &lt; 0.0001), worse on seed 3 (p = 0.035). E1 beats F on every seed, so the style randomization carries the gain.</p></div>
+<div class="card"><h3>BDNeuro accuracy by arm</h3>
+<div class="bars">
+<div>Plain</div><div class="bar"><span style="width:80.73%"></span></div><div>80.7%</div>
+<div>B · mask</div><div class="bar"><span style="width:78.08%"></span></div><div>78.1%</div>
+<div>E1</div><div class="bar e"><span style="width:85.33%"></span></div><div>85.3%</div>
+<div>E2</div><div class="bar e"><span style="width:83.52%"></span></div><div>83.5%</div>
+<div>F</div><div class="bar"><span style="width:77.25%"></span></div><div>77.3%</div>
+</div></div>
+<figure><img src="assets/clean.jpg" alt="E1 standardized BRISC and BDNeuro images"><figcaption>E1 standardized input: BRISC (top) and BDNeuro (bottom), one image per class (notebook output).</figcaption></figure>
+</section>
+
+<section id="robust">
+<h2>Robustness: planes and rotation</h2>
+<div class="grid2">
+<div class="card scroll"><h3>Leave one plane out (seed 1)</h3><table>
+<tr><th>Held-out plane</th><th>Plain</th><th>E1</th></tr>
+<tr><td>Axial</td><td>66.3 (99.0)</td><td>54.0 (99.7)</td></tr>
+<tr><td>Coronal</td><td>90.8 (98.4)</td><td>90.2 (98.7)</td></tr>
+<tr><td>Sagittal</td><td>77.1 (97.0)</td><td>90.9 (98.0)</td></tr>
+</table><p class="note">Accuracy (%) on a plane never seen in training; full three-plane model in brackets. With all planes in training, no plane is more than 0.6 points below the overall score.</p></div>
+<div class="card scroll"><h3>Test-time rotation (3 seeds)</h3><table>
+<tr><th>Data · model</th><th>0°</th><th>10°</th><th>20°</th><th>30°</th></tr>
+<tr><td>BRISC · plain</td><td>98.70</td><td>97.98</td><td>97.27</td><td>96.02</td></tr>
+<tr><td>BRISC · E1</td><td>98.60</td><td>98.38</td><td>98.05</td><td>96.70</td></tr>
+<tr><td>BDNeuro · plain</td><td>80.78</td><td>75.75</td><td>76.27</td><td>77.56</td></tr>
+<tr><td>BDNeuro · E1</td><td>85.33</td><td>85.54</td><td>85.18</td><td>84.21</td></tr>
+</table><p class="note">On validation, across 46 rotation settings (three boundary modes, two interpolations), E1 was more accurate in 43 (98.11% vs 96.21%).</p></div>
+</div>
+</section>
+
+<section id="pit">
+<h2>Third data source: PitMRI pituitary scans</h2>
+<p class="lead">408 slices from 136 patients, never used during design. Share of pituitary tumors found (recall), mean of 3 seeds.</p>
+<div class="card scroll"><table>
+<tr><th>Model</th><th>All</th><th>Axial</th><th>Coronal</th><th>Sagittal</th></tr>
+<tr class="best"><td>E1</td><td>.576</td><td>.627</td><td>.613</td><td>.488</td></tr>
+<tr><td>E2</td><td>.628</td><td>.605</td><td>.676</td><td>.603</td></tr>
+<tr><td>F (standardized only)</td><td>.097</td><td>.181</td><td>.037</td><td>.074</td></tr>
+<tr><td>Plain ConvNeXt-Tiny</td><td>.054</td><td>.071</td><td>.017</td><td>.074</td></tr>
+<tr><td>ResNet50V2</td><td>.056</td><td>.000</td><td>.010</td><td>.157</td></tr>
+<tr><td>B · mask-guided</td><td>.039</td><td>.012</td><td>.027</td><td>.078</td></tr>
+</table></div>
+</section>
+
+<section id="cost">
+<h2>Cost and hyper-parameter search</h2>
+<div class="grid2">
+<div class="card scroll"><h3>Cost on a Colab T4 (one 224×224 image)</h3><table>
+<tr><th>Model</th><th>Params (M)</th><th>GFLOPs</th><th>ms/img</th></tr>
+<tr><td>ConvNeXt-Tiny (= E1)</td><td>27.82</td><td>8.78</td><td>6.36</td></tr>
+<tr><td>ConvNeXt-Tiny + attention</td><td>28.61</td><td>8.86</td><td>5.76</td></tr>
+<tr><td>ResNet50V2</td><td>23.57</td><td>6.99</td><td>4.38</td></tr>
+</table><p class="note">Batch of 32. E1 preprocessing takes 3.81 ms per image on the CPU, against 4.53 ms for a plain resize.</p></div>
+<div class="card"><h3>Optuna (validation only)</h3>
+<p>Nine trials, five pruned. The best trial scored 737 of 744 on the short schedule, but on the full schedule with three seeds it averaged 732.0 against 734.3 for E1, so E1 was kept.</p></div>
+</div>
+</section>
+
+<section id="ui">
+<h2><span class="tag">Stage 5</span>User interface</h2>
+<p class="lead">A Gradio dashboard lets a user upload an MRI slice and see the E1 and baseline predictions, class probabilities and a class-activation map.</p>
+<figure><img src="assets/interface.jpg" alt="Gradio dashboard case analysis page"><figcaption>Case-analysis page with a BDNeuro pituitary slice: input, E1 preprocessing, class map, finding and probabilities.</figcaption></figure>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+Data: BRISC 2025 (Fateh et al., Scientific Data 13, 361, 2026, doi:10.1038/s41597-026-06753-y) · BDNeuro-MRI (Mendeley Data, doi:10.17632/zwr4ntf94j.7, CC BY 4.0) · PitMRI (Pandit et al., figshare, doi:10.6084/m9.figshare.27894084.v1, CC BY 4.0).<br>
+Research prototype for a course project. Not a medical device. · <a href="https://github.com/WarmSunnyWolf/AIRE410-BRISC-Style-Shortcut">Source code</a>
+</div></footer>
+</body>
+</html>

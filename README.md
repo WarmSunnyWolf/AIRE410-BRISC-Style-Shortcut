@@ -26,10 +26,8 @@ All numbers are means of three seeds. Model choices used the validation set only
 
 The notebooks expect a Google Drive folder `brisc/` with the BRISC archive, `splits.csv`, `bdneuro_external.csv` and the trained models. Run the cells in order.
 
-## Dashboards (open in the browser)
-- [Project pipeline](https://warmsunnywolf.github.io/AIRE410-BRISC-Style-Shortcut/dashboards/project_pipeline.html): the six project stages.
-- [Stage 2 code stepper](https://warmsunnywolf.github.io/AIRE410-BRISC-Style-Shortcut/dashboards/stage2_code_stepper.html): Stage 2 cells explained step by step.
-- [Stage 3 and 4 stepper](https://warmsunnywolf.github.io/AIRE410-BRISC-Style-Shortcut/dashboards/stage3_4_stepper.html): Stage 3 and Stage 4 cells and results.
+## Results website
+All stages and results, with real figures from the notebooks: https://warmsunnywolf.github.io/AIRE410-BRISC-Style-Shortcut/
 
 ## Data
 - BRISC 2025: Fateh et al., Scientific Data 13, 361 (2026), doi:10.1038/s41597-026-06753-y.
