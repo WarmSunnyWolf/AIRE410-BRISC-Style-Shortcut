@@ -105,7 +105,7 @@ footer a{color:var(--accent)}
 
 <section id="s1">
 <h2><span class="tag">Stage 1</span>Backbone screening</h2>
-<p class="lead">Same head (global average pooling, dropout 0.3, softmax) and the same short budget (5 + 5 epochs) for every model. Validation accuracy, 744 images.</p>
+<p class="lead">Same head (global average pooling, dropout 0.3, softmax) and the same short budget (5 + 5 epochs) for every model. Validation accuracy, single run per model.</p>
 <div class="card scroll"><table>
 <tr><th>Model</th><th>Frozen backbone</th><th>Fine-tuned</th></tr>
 <tr class="best"><td>ConvNeXt-Tiny + attention (hybrid)</td><td>0.957</td><td>0.966</td></tr>
@@ -205,7 +205,7 @@ footer a{color:var(--accent)}
 <tr><td>BRISC · E1</td><td>98.60</td><td>98.38</td><td>98.05</td><td>96.70</td></tr>
 <tr><td>BDNeuro · plain</td><td>80.78</td><td>75.75</td><td>76.27</td><td>77.56</td></tr>
 <tr><td>BDNeuro · E1</td><td>85.33</td><td>85.54</td><td>85.18</td><td>84.21</td></tr>
-</table><p class="note">On validation, across 46 rotation settings (three boundary modes, two interpolations), E1 was more accurate in 43 (98.11% vs 96.21%).</p></div>
+</table><p class="note">On validation (seed-1 models), over the 46 rotation settings measured for both models, E1 was more accurate in 43 (98.11% vs 96.21%).</p></div>
 </div>
 </section>
 
